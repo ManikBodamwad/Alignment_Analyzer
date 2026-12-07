@@ -133,7 +133,30 @@
     triggerBackup: () => request("/api/analysis/backup", {
       method: "POST"
     }),
-    getReport: (assessmentPeriodId) => request(`/api/reports/${assessmentPeriodId}`)
+    getReport: (assessmentPeriodId) => request(`/api/reports/${assessmentPeriodId}`),
+    getScoringMethodology: (assessmentPeriodId) => request(
+      `/api/analysis/${assessmentPeriodId}/scoring-methodology`
+    ),
+    updateScoringMethodology: (assessmentPeriodId, payload) => request(
+      `/api/analysis/${assessmentPeriodId}/scoring-methodology/coefficients`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ ...payload, actor: currentUserName })
+      }
+    ),
+    resetWeightsToTheoryDefaults: (assessmentPeriodId, stakeholderId) => request(
+      `/api/analysis/${assessmentPeriodId}/scoring-methodology/reset-defaults`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          stakeholder_id: stakeholderId,
+          actor: currentUserName
+        })
+      }
+    ),
+    getDemoAudit: (assessmentPeriodId) => request(
+      `/api/analysis/${assessmentPeriodId}/demo-audit`
+    )
   };
 
   // src/lib/react-lite.ts
@@ -557,6 +580,12 @@
   function SettingsIcon({ className = "w-4 h-4", size = 16 }) {
     return /* @__PURE__ */ h("svg", { className, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }, /* @__PURE__ */ h("circle", { cx: "12", cy: "12", r: "3" }), /* @__PURE__ */ h("path", { d: "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" }));
   }
+  function CheckCircleIcon({ className = "w-4 h-4", size = 16 }) {
+    return /* @__PURE__ */ h("svg", { className, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }, /* @__PURE__ */ h("path", { d: "M22 11.08V12a10 10 0 1 1-5.93-9.14" }), /* @__PURE__ */ h("polyline", { points: "22 4 12 14.01 9 11.01" }));
+  }
+  function AlertCircleIcon({ className = "w-4 h-4", size = 16 }) {
+    return /* @__PURE__ */ h("svg", { className, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }, /* @__PURE__ */ h("circle", { cx: "12", cy: "12", r: "10" }), /* @__PURE__ */ h("line", { x1: "12", y1: "8", x2: "12", y2: "12" }), /* @__PURE__ */ h("line", { x1: "12", y1: "16", x2: "12.01", y2: "16" }));
+  }
   function ShieldIcon({ className = "w-4 h-4", size = 16 }) {
     return /* @__PURE__ */ h("svg", { className, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }, /* @__PURE__ */ h("path", { d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" }));
   }
@@ -580,6 +609,18 @@
   }
   function ScaleIcon({ className = "w-4 h-4", size = 16 }) {
     return /* @__PURE__ */ h("svg", { className, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }, /* @__PURE__ */ h("path", { d: "m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" }), /* @__PURE__ */ h("path", { d: "m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" }), /* @__PURE__ */ h("path", { d: "M7 21h10" }), /* @__PURE__ */ h("path", { d: "M12 3v18" }), /* @__PURE__ */ h("path", { d: "M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" }));
+  }
+  function PlayIcon({ className = "w-4 h-4", size = 16 }) {
+    return /* @__PURE__ */ h("svg", { className, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }, /* @__PURE__ */ h("polygon", { points: "6 3 20 12 6 21 6 3" }));
+  }
+  function AwardIcon({ className = "w-4 h-4", size = 16 }) {
+    return /* @__PURE__ */ h("svg", { className, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }, /* @__PURE__ */ h("circle", { cx: "12", cy: "8", r: "6" }), /* @__PURE__ */ h("path", { d: "M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" }));
+  }
+  function SlidersIcon({ className = "w-4 h-4", size = 16 }) {
+    return /* @__PURE__ */ h("svg", { className, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }, /* @__PURE__ */ h("line", { x1: "4", y1: "21", x2: "4", y2: "14" }), /* @__PURE__ */ h("line", { x1: "4", y1: "10", x2: "4", y2: "3" }), /* @__PURE__ */ h("line", { x1: "12", y1: "21", x2: "12", y2: "12" }), /* @__PURE__ */ h("line", { x1: "12", y1: "8", x2: "12", y2: "3" }), /* @__PURE__ */ h("line", { x1: "20", y1: "21", x2: "20", y2: "16" }), /* @__PURE__ */ h("line", { x1: "20", y1: "12", x2: "20", y2: "3" }), /* @__PURE__ */ h("line", { x1: "2", y1: "14", x2: "6", y2: "14" }), /* @__PURE__ */ h("line", { x1: "10", y1: "8", x2: "14", y2: "8" }), /* @__PURE__ */ h("line", { x1: "18", y1: "16", x2: "22", y2: "16" }));
+  }
+  function RotateCcwIcon({ className = "w-4 h-4", size = 16 }) {
+    return /* @__PURE__ */ h("svg", { className, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }, /* @__PURE__ */ h("path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" }), /* @__PURE__ */ h("path", { d: "M3 3v5h5" }));
   }
 
   // src/components/ComparisonView.tsx
@@ -1403,6 +1444,489 @@
     )))))));
   }
 
+  // src/components/DemoStudioView.tsx
+  function DemoStudioView(props) {
+    const { companyId, assessmentPeriodId, onRefresh, onNavigate } = props;
+    const [subTab, setSubTab] = useState("flow");
+    const [activeStageIdx, setActiveStageIdx] = useState(0);
+    const [autoPlay, setAutoPlay] = useState(false);
+    const [auditReport, setAuditReport] = useState(null);
+    const [methodology, setMethodology] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [statusMsg, setStatusMsg] = useState(null);
+    const [ragDemoQuery, setRagDemoQuery] = useState(
+      "dual-class voting founder control and board audit oversight"
+    );
+    const [ragDemoHits, setRagDemoHits] = useState([]);
+    const [runningRag, setRunningRag] = useState(false);
+    const [alphaP, setAlphaP] = useState(0.4);
+    const [alphaL, setAlphaL] = useState(0.3);
+    const [alphaU, setAlphaU] = useState(0.3);
+    const [draftWeights, setDraftWeights] = useState({});
+    const [showRequirementsTable, setShowRequirementsTable] = useState(false);
+    const [savingWeights, setSavingWeights] = useState(false);
+    const loadAllStudioData = async () => {
+      if (!assessmentPeriodId) return;
+      setLoading(true);
+      try {
+        const [auditData, methData] = await Promise.all([
+          api.getDemoAudit(assessmentPeriodId),
+          api.getScoringMethodology(assessmentPeriodId)
+        ]);
+        setAuditReport(auditData);
+        setMethodology(methData);
+        setAlphaP(methData.coefficients.alpha_power);
+        setAlphaL(methData.coefficients.alpha_legitimacy);
+        setAlphaU(methData.coefficients.alpha_urgency);
+        const initialDrafts = {};
+        for (const s of methData.stakeholders) {
+          initialDrafts[s.stakeholder_id] = s.active_weight;
+        }
+        setDraftWeights(initialDrafts);
+      } catch (err) {
+        setStatusMsg(`Failed to load demo studio diagnostics: ${err.message}`);
+      } finally {
+        setLoading(false);
+      }
+    };
+    useEffect(() => {
+      loadAllStudioData();
+    }, [assessmentPeriodId]);
+    useEffect(() => {
+      if (!autoPlay) return;
+      const timer = window.setInterval(() => {
+        setActiveStageIdx((prev) => (prev + 1) % 6);
+      }, 3600);
+      return () => window.clearInterval(timer);
+    }, [autoPlay]);
+    const handleRunLiveRagDemo = async (customQuery) => {
+      const q = (customQuery ?? ragDemoQuery).trim();
+      if (!q || !assessmentPeriodId) return;
+      if (customQuery !== void 0) setRagDemoQuery(customQuery);
+      setRunningRag(true);
+      try {
+        const res = await api.searchChunks(q, companyId, assessmentPeriodId);
+        setRagDemoHits(res.slice(0, 4));
+      } finally {
+        setRunningRag(false);
+      }
+    };
+    const computeProjectedStakeholderWeight = (s) => {
+      const sumAlpha = Math.max(0.01, alphaP + alphaL + alphaU);
+      const ap = alphaP / sumAlpha;
+      const al = alphaL / sumAlpha;
+      const au = alphaU / sumAlpha;
+      const sal = ap * s.power + al * s.legitimacy + au * s.urgency;
+      const w = 0.5 + (sal - 1) / 4 * 1.5;
+      return Math.max(0.5, Math.min(2, Math.round(w * 100) / 100));
+    };
+    const computeProjectedOverallScore = () => {
+      if (!methodology) return null;
+      let num = 0;
+      let den = 0;
+      for (const s of methodology.stakeholders) {
+        if (s.alignment_score !== null && s.alignment_score !== void 0) {
+          const w = draftWeights[s.stakeholder_id] !== void 0 ? draftWeights[s.stakeholder_id] : s.active_weight;
+          num += s.alignment_score * w;
+          den += w;
+        }
+      }
+      return den > 0 ? Math.round(num / den * 10) / 10 : null;
+    };
+    const handleApplyCoefficients = async () => {
+      if (!assessmentPeriodId) return;
+      setSavingWeights(true);
+      setStatusMsg(null);
+      try {
+        const updated = await api.updateScoringMethodology(assessmentPeriodId, {
+          alpha_power: alphaP,
+          alpha_legitimacy: alphaL,
+          alpha_urgency: alphaU,
+          preserve_manual_overrides: true,
+          justification: "Updated Mitchell-Agle-Wood salience attribute coefficients during Weighting Lab session"
+        });
+        setMethodology(updated);
+        const nextDrafts = {};
+        for (const s of updated.stakeholders) {
+          nextDrafts[s.stakeholder_id] = s.active_weight;
+        }
+        setDraftWeights(nextDrafts);
+        setStatusMsg(
+          `Applied salience coefficients (Power ${Math.round(
+            updated.coefficients.alpha_power * 100
+          )}%, Legitimacy ${Math.round(
+            updated.coefficients.alpha_legitimacy * 100
+          )}%, Urgency ${Math.round(
+            updated.coefficients.alpha_urgency * 100
+          )}%). Overall Score: ${updated.score_decomposition.overall_alignment_score}%`
+        );
+        await loadAllStudioData();
+        onRefresh();
+      } catch (err) {
+        setStatusMsg(`Failed to apply coefficients: ${err.message}`);
+      } finally {
+        setSavingWeights(false);
+      }
+    };
+    const handleSaveManualDraftWeights = async () => {
+      if (!methodology) return;
+      setSavingWeights(true);
+      setStatusMsg(null);
+      try {
+        const changed = methodology.stakeholders.filter(
+          (s) => draftWeights[s.stakeholder_id] !== void 0 && Math.abs(draftWeights[s.stakeholder_id] - s.active_weight) >= 0.01
+        );
+        for (const s of changed) {
+          await api.updateStakeholderWeight(
+            s.stakeholder_id,
+            draftWeights[s.stakeholder_id],
+            void 0,
+            void 0,
+            `Classroom weighting sensitivity override (from ${s.active_weight}x to ${draftWeights[s.stakeholder_id]}x)`
+          );
+        }
+        await loadAllStudioData();
+        onRefresh();
+        setStatusMsg(
+          changed.length > 0 ? `Saved ${changed.length} manual stakeholder weight override(s) to database & audit trail.` : "All draft weights match active database values."
+        );
+      } catch (err) {
+        setStatusMsg(`Failed to save manual weights: ${err.message}`);
+      } finally {
+        setSavingWeights(false);
+      }
+    };
+    const handleResetAllToTheory = async (stakeholderId) => {
+      if (!assessmentPeriodId) return;
+      setSavingWeights(true);
+      setStatusMsg(null);
+      try {
+        const updated = await api.resetWeightsToTheoryDefaults(
+          assessmentPeriodId,
+          stakeholderId
+        );
+        setMethodology(updated);
+        const nextDrafts = {};
+        for (const s of updated.stakeholders) {
+          nextDrafts[s.stakeholder_id] = s.active_weight;
+        }
+        setDraftWeights(nextDrafts);
+        await loadAllStudioData();
+        onRefresh();
+        setStatusMsg(
+          stakeholderId ? `Reset stakeholder weight back to Mitchell-Agle-Wood theory default.` : `Reset all stakeholders and expectations to post-document theory defaults (${updated.score_decomposition.overall_alignment_score}% overall score).`
+        );
+      } catch (err) {
+        setStatusMsg(`Reset failed: ${err.message}`);
+      } finally {
+        setSavingWeights(false);
+      }
+    };
+    const salienceColor = (cls) => {
+      if (cls === "Definitive")
+        return "bg-[#fdeef0] text-[#c9182b] border-[#f9abb4]";
+      if (cls === "Dominant")
+        return "bg-[#e8f2fe] text-[#0066cc] border-[#b3d7ff]";
+      if (cls === "Dependent")
+        return "bg-[#fff7e6] text-[#b25e00] border-[#ffd580]";
+      return "bg-[#f2f2f7] text-[#515154] border-[#d1d1d6]";
+    };
+    const projectedOverall = computeProjectedOverallScore();
+    const stages = auditReport?.pipeline_stages || [];
+    const activeStage = stages[activeStageIdx] || stages[0] || null;
+    const activeAudit = auditReport?.active_period_audit;
+    const bench = auditReport?.benchmark_suite;
+    return /* @__PURE__ */ h("div", { className: "space-y-6 text-[#1d1d1f]" }, /* @__PURE__ */ h("div", { className: "apple-card p-6 stagger-1 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "flex flex-wrap items-center gap-2 text-xs font-semibold text-[#0071e3] mb-1" }, /* @__PURE__ */ h("span", { className: "px-2.5 py-0.5 rounded-full bg-[#e8f2fe] border border-[#b3d7ff] uppercase tracking-wider" }, "Live Classroom Presentation Mode"), auditReport ? /* @__PURE__ */ h("span", { className: "text-[#86868b]" }, auditReport.company_name, " \u2014 ", auditReport.period_title) : null), /* @__PURE__ */ h("h2", { className: "text-xl font-bold text-[#1d1d1f] tracking-tight" }, "Diagnostic Flow, Theory-Grounded Weighting & Accuracy Studio"), /* @__PURE__ */ h("p", { className: "text-xs text-[#515154] mt-1" }, "Demonstrate the end-to-end 6-stage pipeline live, inspect Mitchell-Agle-Wood (1997) salience defaults vs. manual overrides, and run real-time ground-truth accuracy benchmarks.")), /* @__PURE__ */ h("div", { className: "flex flex-wrap items-center gap-1 bg-[#f5f5f7] p-1 rounded-full border border-black/8 shrink-0" }, /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: () => setSubTab("flow"),
+        className: `px-4 py-2 rounded-full text-xs font-semibold transition inline-flex items-center gap-1.5 ${subTab === "flow" ? "bg-[#0071e3] text-white shadow-sm" : "text-[#515154] hover:text-[#1d1d1f]"}`
+      },
+      /* @__PURE__ */ h(PlayIcon, { className: "w-3.5 h-3.5" }),
+      /* @__PURE__ */ h("span", null, "1. Live Flow Walkthrough")
+    ), /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: () => setSubTab("weighting"),
+        className: `px-4 py-2 rounded-full text-xs font-semibold transition inline-flex items-center gap-1.5 ${subTab === "weighting" ? "bg-[#0071e3] text-white shadow-sm" : "text-[#515154] hover:text-[#1d1d1f]"}`
+      },
+      /* @__PURE__ */ h(SlidersIcon, { className: "w-3.5 h-3.5" }),
+      /* @__PURE__ */ h("span", null, "2. Theory Weighting Lab")
+    ), /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: () => setSubTab("accuracy"),
+        className: `px-4 py-2 rounded-full text-xs font-semibold transition inline-flex items-center gap-1.5 ${subTab === "accuracy" ? "bg-[#0071e3] text-white shadow-sm" : "text-[#515154] hover:text-[#1d1d1f]"}`
+      },
+      /* @__PURE__ */ h(AwardIcon, { className: "w-3.5 h-3.5" }),
+      /* @__PURE__ */ h("span", null, "3. Accuracy & Ground Truth")
+    ))), statusMsg ? /* @__PURE__ */ h("div", { className: "apple-card p-4 bg-[#e8f2fe] border-[#b3d7ff] text-xs text-[#0066cc] font-semibold flex items-center justify-between gap-3 animate-fade-in" }, /* @__PURE__ */ h("span", null, statusMsg), /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: () => setStatusMsg(null),
+        className: "text-[11px] font-bold underline shrink-0"
+      },
+      "Dismiss"
+    )) : null, loading && !auditReport ? /* @__PURE__ */ h("div", { className: "apple-card p-12 text-center text-sm text-[#86868b]" }, /* @__PURE__ */ h("span", { className: "w-2.5 h-2.5 rounded-full bg-[#0071e3] animate-pulse inline-block mr-2" }), "Computing live pipeline trace, salience weights, and benchmark suite...") : null, subTab === "flow" && auditReport ? /* @__PURE__ */ h("div", { className: "space-y-6 stagger-2" }, /* @__PURE__ */ h("div", { className: "apple-card p-5 space-y-4" }, /* @__PURE__ */ h("div", { className: "flex flex-wrap items-center justify-between gap-3" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("h3", { className: "text-sm font-bold text-[#1d1d1f]" }, "Interactive 6-Stage End-to-End Evidence Pipeline"), /* @__PURE__ */ h("p", { className: "text-xs text-[#86868b] mt-0.5" }, "Click any stage below or use Next / Auto-Play to walk through live data for ", auditReport.company_name)), /* @__PURE__ */ h("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: () => setActiveStageIdx((i) => (i - 1 + stages.length) % Math.max(1, stages.length)),
+        className: "apple-btn-secondary"
+      },
+      "Previous"
+    ), /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: () => setAutoPlay(!autoPlay),
+        className: autoPlay ? "apple-btn-primary" : "apple-btn-secondary"
+      },
+      /* @__PURE__ */ h(PlayIcon, { className: "w-3.5 h-3.5" }),
+      /* @__PURE__ */ h("span", null, autoPlay ? "Pause Auto-Tour" : "Auto-Play Tour")
+    ), /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: () => setActiveStageIdx((i) => (i + 1) % Math.max(1, stages.length)),
+        className: "apple-btn-primary"
+      },
+      /* @__PURE__ */ h("span", null, "Next Stage"),
+      /* @__PURE__ */ h(ArrowRightIcon, { className: "w-3.5 h-3.5" })
+    ))), /* @__PURE__ */ h("div", { className: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" }, stages.map((st, idx) => {
+      const isSel = idx === activeStageIdx;
+      return /* @__PURE__ */ h(
+        "div",
+        {
+          key: st.step,
+          onClick: () => {
+            setAutoPlay(false);
+            setActiveStageIdx(idx);
+          },
+          className: `cursor-pointer p-3.5 rounded-2xl border transition flex flex-col justify-between ${isSel ? "bg-white border-[#0071e3] ring-2 ring-[#0071e3]/25 shadow-md" : "bg-[#f5f5f7] border-black/8 hover:bg-white"}`
+        },
+        /* @__PURE__ */ h("div", { className: "flex items-center justify-between mb-1.5" }, /* @__PURE__ */ h(
+          "span",
+          {
+            className: `text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${isSel ? "bg-[#0071e3] text-white" : "bg-white text-[#86868b] border border-black/8"}`
+          },
+          "STAGE ",
+          st.step
+        ), /* @__PURE__ */ h(
+          "span",
+          {
+            className: `w-2 h-2 rounded-full ${isSel ? "bg-[#34c759]" : "bg-[#d1d1d6]"}`
+          }
+        )),
+        /* @__PURE__ */ h("div", { className: "text-xs font-bold text-[#1d1d1f] leading-snug" }, st.title)
+      );
+    }))), activeStage ? /* @__PURE__ */ h("div", { className: "apple-card p-6 space-y-5 animate-fade-in" }, /* @__PURE__ */ h("div", { className: "flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-black/8 pb-4" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "text-xs font-bold text-[#0071e3] uppercase tracking-wider" }, "Stage ", activeStage.step, " Live Walkthrough"), /* @__PURE__ */ h("h3", { className: "text-lg font-bold text-[#1d1d1f] mt-0.5" }, activeStage.title), /* @__PURE__ */ h("p", { className: "text-xs text-[#515154] mt-0.5" }, activeStage.subtitle)), /* @__PURE__ */ h("div", { className: "flex flex-wrap gap-2 shrink-0" }, activeStageIdx === 0 ? /* @__PURE__ */ h("button", { onClick: () => onNavigate("documents"), className: "apple-btn-secondary" }, "Open Filings Library") : null, activeStageIdx === 3 ? /* @__PURE__ */ h("button", { onClick: () => setSubTab("weighting"), className: "apple-btn-primary" }, "Open Weighting Lab") : null, activeStageIdx === 4 ? /* @__PURE__ */ h("button", { onClick: () => onNavigate("matrix"), className: "apple-btn-secondary" }, "Open Matrix Inspector") : null, activeStageIdx === 5 ? /* @__PURE__ */ h("button", { onClick: () => onNavigate("recommendations"), className: "apple-btn-secondary" }, "Open All Reforms") : null)), activeStageIdx === 0 ? /* @__PURE__ */ h("div", { className: "space-y-4 text-xs" }, /* @__PURE__ */ h("div", { className: "grid grid-cols-1 sm:grid-cols-3 gap-3" }, /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#f5f5f7] border border-black/8" }, /* @__PURE__ */ h("div", { className: "text-[#86868b] font-semibold" }, "Documents Processed"), /* @__PURE__ */ h("div", { className: "text-2xl font-bold text-[#1d1d1f] mt-1 tabular-nums" }, activeStage.metrics.documents_processed)), /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#f5f5f7] border border-black/8" }, /* @__PURE__ */ h("div", { className: "text-[#86868b] font-semibold" }, "Metadata Chunks Indexed"), /* @__PURE__ */ h("div", { className: "text-2xl font-bold text-[#0071e3] mt-1 tabular-nums" }, activeStage.metrics.chunks_indexed)), /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#eaf8ee] border border-[#a3e4b7]" }, /* @__PURE__ */ h("div", { className: "text-[#1d7334] font-semibold" }, "Prompt-Injection Guard"), /* @__PURE__ */ h("div", { className: "text-2xl font-bold text-[#1d7334] mt-1" }, activeStage.metrics.injection_flags, " Flags"))), /* @__PURE__ */ h("div", { className: "space-y-2" }, activeStage.highlights.map((doc, idx) => /* @__PURE__ */ h(
+      "div",
+      {
+        key: idx,
+        className: "p-3.5 rounded-xl bg-[#fbfbfd] border border-black/8 flex flex-wrap items-center justify-between gap-2"
+      },
+      /* @__PURE__ */ h("div", { className: "flex items-center gap-2.5" }, /* @__PURE__ */ h(DocumentIcon, { className: "w-4 h-4 text-[#0071e3]" }), /* @__PURE__ */ h("span", { className: "font-bold text-[#1d1d1f]" }, doc.title), /* @__PURE__ */ h("span", { className: "text-[#86868b]" }, doc.category)),
+      /* @__PURE__ */ h("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ h("span", { className: "px-2.5 py-0.5 rounded-full bg-[#e8f2fe] text-[#0066cc] font-mono text-[11px] font-bold" }, doc.file_type), /* @__PURE__ */ h("span", { className: "px-2.5 py-0.5 rounded-full bg-[#eaf8ee] text-[#1d7334] font-semibold text-[11px]" }, doc.status))
+    )))) : null, activeStageIdx === 1 ? /* @__PURE__ */ h("div", { className: "space-y-4 text-xs" }, /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#f5f5f7] border border-black/8 space-y-3" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#1d1d1f] flex items-center gap-2" }, /* @__PURE__ */ h(SearchIcon, { className: "w-4 h-4 text-[#0071e3]" }), /* @__PURE__ */ h("span", null, "Try Live Vector RAG Semantic Retrieval (Interactive Demo)")), /* @__PURE__ */ h("div", { className: "flex flex-col sm:flex-row gap-2" }, /* @__PURE__ */ h(
+      "input",
+      {
+        type: "text",
+        value: ragDemoQuery,
+        onInput: (e) => setRagDemoQuery(e.target.value),
+        className: "flex-1 bg-white border border-black/10 rounded-xl px-3.5 py-2 text-xs text-[#1d1d1f] focus:outline-none focus:border-[#0071e3]"
+      }
+    ), /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: () => handleRunLiveRagDemo(),
+        disabled: runningRag,
+        className: "apple-btn-primary shrink-0"
+      },
+      runningRag ? "Retrieving..." : "Query Vector Index"
+    )), /* @__PURE__ */ h("div", { className: "flex flex-wrap gap-2" }, [
+      "dual-class voting founder control",
+      "teen safety privacy governance",
+      "European Commission DSA regulatory fine"
+    ].map((preset) => /* @__PURE__ */ h(
+      "button",
+      {
+        key: preset,
+        onClick: () => handleRunLiveRagDemo(preset),
+        className: "px-3 py-1 rounded-full bg-white border border-black/10 text-[11px] text-[#0071e3] font-semibold hover:border-[#0071e3]"
+      },
+      "Try: \u201C",
+      preset,
+      "\u201D"
+    )))), /* @__PURE__ */ h("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-3" }, (ragDemoHits.length > 0 ? ragDemoHits : activeStage.highlights).map(
+      (hit, i) => /* @__PURE__ */ h(
+        "div",
+        {
+          key: i,
+          className: "p-4 rounded-2xl bg-[#fbfbfd] border border-black/8 space-y-2"
+        },
+        /* @__PURE__ */ h("div", { className: "flex items-center justify-between gap-2" }, /* @__PURE__ */ h("span", { className: "font-bold text-[#1d1d1f]" }, "Page ", hit.page_number, " \u2014 ", hit.section_heading), /* @__PURE__ */ h("span", { className: "px-2.5 py-0.5 rounded-full bg-[#e8f2fe] text-[#0066cc] font-mono font-bold text-[11px] shrink-0" }, (hit.similarity_score * 100).toFixed(1), "% Sim")),
+        /* @__PURE__ */ h("p", { className: "text-[#515154] leading-relaxed" }, (hit.content || hit.excerpt || "").slice(0, 220), "...")
+      )
+    ))) : null, activeStageIdx === 2 ? /* @__PURE__ */ h("div", { className: "space-y-4 text-xs" }, /* @__PURE__ */ h("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-3" }, Object.entries(activeStage.metrics.breakdown || {}).map(([k, v]) => /* @__PURE__ */ h("div", { key: k, className: "p-4 rounded-2xl bg-[#f5f5f7] border border-black/8" }, /* @__PURE__ */ h("div", { className: "mb-1" }, evidenceClassBadge(k)), /* @__PURE__ */ h("div", { className: "text-2xl font-bold text-[#1d1d1f] tabular-nums mt-1" }, v)))), /* @__PURE__ */ h("div", { className: "space-y-2.5" }, activeStage.highlights.map((ev, i) => /* @__PURE__ */ h(
+      "div",
+      {
+        key: i,
+        className: "p-4 rounded-2xl bg-[#fbfbfd] border border-black/8 space-y-1.5"
+      },
+      /* @__PURE__ */ h("div", { className: "flex flex-wrap items-center justify-between gap-2" }, /* @__PURE__ */ h("div", { className: "flex items-center gap-2" }, evidenceClassBadge(ev.classification), /* @__PURE__ */ h("span", { className: "font-bold text-[#1d1d1f]" }, ev.document_name, " (p. ", ev.page_number, ")")), /* @__PURE__ */ h(
+        "span",
+        {
+          className: `px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${ev.verified ? "bg-[#eaf8ee] text-[#1d7334] border-[#a3e4b7]" : "bg-[#fff7e6] text-[#b25e00] border-[#ffd580]"}`
+        },
+        ev.verified ? `Verified in Source (${Math.round(ev.match_ratio * 100)}%)` : "Cross-Chunk Fallback"
+      )),
+      /* @__PURE__ */ h("p", { className: "italic text-[#515154] border-l-2 border-[#0071e3] pl-3" }, "\u201C", ev.quotation_preview, "...\u201D")
+    )))) : null, activeStageIdx === 3 ? /* @__PURE__ */ h("div", { className: "space-y-4 text-xs" }, /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#e8f2fe] border border-[#b3d7ff] text-[#1d1d1f]" }, /* @__PURE__ */ h("strong", null, "Mitchell, Agle & Wood (1997) Coefficients:"), " ", "Power = ", Math.round(activeStage.metrics.alpha_power * 100), "% | Legitimacy =", " ", Math.round(activeStage.metrics.alpha_legitimacy * 100), "% | Urgency =", " ", Math.round(activeStage.metrics.alpha_urgency * 100), "% \u2022 Manual Overrides Active:", " ", /* @__PURE__ */ h("strong", null, activeStage.metrics.manual_overrides)), /* @__PURE__ */ h("div", { className: "space-y-2.5" }, activeStage.highlights.map((s) => /* @__PURE__ */ h(
+      "div",
+      {
+        key: s.stakeholder_id,
+        className: "p-4 rounded-2xl bg-[#fbfbfd] border border-black/8 flex flex-wrap items-center justify-between gap-3"
+      },
+      /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ h("span", { className: "font-bold text-sm text-[#1d1d1f]" }, s.name), /* @__PURE__ */ h(
+        "span",
+        {
+          className: `px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${salienceColor(
+            s.salience_class
+          )}`
+        },
+        s.salience_class
+      )), /* @__PURE__ */ h("div", { className: "text-[11px] text-[#86868b] mt-1" }, "P: ", s.power, " \u2022 L: ", s.legitimacy, " \u2022 U: ", s.urgency, " \u2014 ", s.empirical_drivers)),
+      /* @__PURE__ */ h("div", { className: "text-right font-mono" }, /* @__PURE__ */ h("div", { className: "text-sm font-bold text-[#0071e3]" }, "Weight: ", s.active_weight, "x"), /* @__PURE__ */ h("div", { className: "text-[11px] text-[#86868b]" }, "Theory Default: ", s.theory_default_weight, "x"))
+    )))) : null, activeStageIdx === 4 ? /* @__PURE__ */ h("div", { className: "space-y-4 text-xs" }, /* @__PURE__ */ h("div", { className: "p-5 rounded-2xl bg-[#f5f5f7] border border-black/8 space-y-2" }, /* @__PURE__ */ h("div", { className: "text-[11px] font-bold uppercase tracking-wider text-[#0071e3]" }, "Live Deterministic Score Equation (Zero LLM Math)"), /* @__PURE__ */ h("div", { className: "font-mono text-sm font-bold text-[#1d1d1f] break-all" }, "Overall Alignment = ", activeStage.metrics.active_numerator, " /", " ", activeStage.metrics.active_denominator, " =", " ", /* @__PURE__ */ h("span", { className: "text-[#0071e3]" }, activeStage.metrics.overall_alignment_score, "%")), /* @__PURE__ */ h("div", { className: "text-[#515154]" }, "Evidence Coverage: ", /* @__PURE__ */ h("strong", null, activeStage.metrics.evidence_coverage_pct, "%"), " \u2022 Excluded Insufficient Evidence cells:", " ", /* @__PURE__ */ h("strong", null, activeStage.metrics.excluded_insufficient_count), " (never coerced to 0)")), /* @__PURE__ */ h("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-3" }, activeStage.highlights.map((row, i) => /* @__PURE__ */ h(
+      "div",
+      {
+        key: i,
+        className: "p-3.5 rounded-xl bg-[#fbfbfd] border border-black/8 flex items-center justify-between"
+      },
+      /* @__PURE__ */ h("span", { className: "font-bold text-[#1d1d1f]" }, row.name),
+      /* @__PURE__ */ h("span", { className: "font-mono text-[#0071e3] font-bold tabular-nums" }, row.alignment_score, "% \xD7 ", row.active_weight, "w = ", row.weighted_contribution)
+    )))) : null, activeStageIdx === 5 ? /* @__PURE__ */ h("div", { className: "space-y-4 text-xs" }, /* @__PURE__ */ h("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-3" }, Object.entries(activeStage.metrics.priority_breakdown || {}).map(
+      ([prio, cnt]) => /* @__PURE__ */ h("div", { key: prio, className: "p-4 rounded-2xl bg-[#f5f5f7] border border-black/8" }, /* @__PURE__ */ h("div", { className: "mb-1" }, priorityBadge(prio)), /* @__PURE__ */ h("div", { className: "text-2xl font-bold text-[#1d1d1f] mt-1 tabular-nums" }, cnt))
+    )), /* @__PURE__ */ h("div", { className: "space-y-2.5" }, activeStage.highlights.map((r) => /* @__PURE__ */ h(
+      "div",
+      {
+        key: r.id,
+        className: "p-4 rounded-2xl bg-[#fbfbfd] border border-black/8 flex flex-wrap items-center justify-between gap-2"
+      },
+      /* @__PURE__ */ h("div", { className: "flex items-center gap-2.5" }, priorityBadge(r.priority), /* @__PURE__ */ h("span", { className: "font-bold text-[#1d1d1f]" }, r.title)),
+      /* @__PURE__ */ h("span", { className: "text-[11px] font-mono text-[#0066cc] font-semibold" }, r.dimension, " \u2022 ", r.evidence_count, " citations")
+    )))) : null) : null) : null, subTab === "weighting" && methodology ? /* @__PURE__ */ h("div", { className: "space-y-6 stagger-2" }, /* @__PURE__ */ h("div", { className: "apple-card p-6 space-y-4" }, /* @__PURE__ */ h("div", { className: "flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "text-xs font-bold text-[#0071e3] uppercase tracking-wider" }, "Theoretical Grounding & Empirical Calibration"), /* @__PURE__ */ h("h3", { className: "text-lg font-bold text-[#1d1d1f] mt-0.5" }, methodology.theory_framework.primary_theory), /* @__PURE__ */ h("p", { className: "text-xs text-[#515154] mt-1" }, "Supported by ", methodology.theory_framework.supporting_theories.join(" \u2022 "))), /* @__PURE__ */ h("div", { className: "flex flex-wrap items-center gap-2.5 shrink-0" }, /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: () => handleResetAllToTheory(),
+        disabled: savingWeights,
+        className: "apple-btn-secondary"
+      },
+      /* @__PURE__ */ h(RotateCcwIcon, { className: "w-4 h-4 text-[#0071e3]" }),
+      /* @__PURE__ */ h("span", null, "Reset All to Theory Defaults")
+    ), /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: handleSaveManualDraftWeights,
+        disabled: savingWeights,
+        className: "apple-btn-primary"
+      },
+      /* @__PURE__ */ h(SparklesIcon, { className: "w-4 h-4" }),
+      /* @__PURE__ */ h("span", null, savingWeights ? "Saving..." : "Save Manual Overrides")
+    ))), /* @__PURE__ */ h("div", { className: "grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs" }, /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#f5f5f7] border border-black/8 space-y-1.5" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#0071e3] uppercase tracking-wider text-[10px]" }, "1. Salience Weight Formula"), /* @__PURE__ */ h("div", { className: "font-mono text-[#1d1d1f] leading-relaxed" }, methodology.theory_framework.stakeholder_formula)), /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#f5f5f7] border border-black/8 space-y-1.5" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#5856d6] uppercase tracking-wider text-[10px]" }, "2. Parameter / Requirement Materiality Formula"), /* @__PURE__ */ h("div", { className: "font-mono text-[#1d1d1f] leading-relaxed" }, methodology.theory_framework.requirement_formula)), /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#e8f2fe] border border-[#b3d7ff] space-y-1.5" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#0066cc] uppercase tracking-wider text-[10px]" }, "Live What-If Impact vs. Theory Baseline"), /* @__PURE__ */ h("div", { className: "flex items-baseline gap-4 mt-1" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("span", { className: "text-2xl font-bold text-[#0071e3] font-mono tabular-nums" }, projectedOverall ?? "N/A", "%"), /* @__PURE__ */ h("span", { className: "text-[11px] text-[#515154] ml-1" }, "Projected")), /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("span", { className: "text-base font-bold text-[#1d1d1f] font-mono tabular-nums" }, methodology.score_decomposition.theory_baseline_score ?? "N/A", "%"), /* @__PURE__ */ h("span", { className: "text-[11px] text-[#515154] ml-1" }, "Theory Default"))))), /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#fbfbfd] border border-black/8 space-y-3" }, /* @__PURE__ */ h("div", { className: "flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "text-xs font-bold text-[#1d1d1f]" }, "Global Attribute Emphasis Coefficients (Power, Legitimacy, Urgency)"), /* @__PURE__ */ h("div", { className: "text-[11px] text-[#86868b]" }, "Adjust how much each Mitchell-Agle-Wood attribute drives post-document default stakeholder weights (auto-normalized to 100%)")), /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: handleApplyCoefficients,
+        disabled: savingWeights,
+        className: "apple-btn-secondary shrink-0"
+      },
+      "Apply Attribute Coefficients to Un-overridden Stakeholders"
+    )), /* @__PURE__ */ h("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-4 text-xs" }, /* @__PURE__ */ h("div", { className: "p-3 rounded-xl bg-white border border-black/8 space-y-1.5" }, /* @__PURE__ */ h("div", { className: "flex justify-between font-semibold" }, /* @__PURE__ */ h("span", null, "Power Coefficient"), /* @__PURE__ */ h("span", { className: "font-mono text-[#0071e3]" }, alphaP.toFixed(2))), /* @__PURE__ */ h(
+      "input",
+      {
+        type: "range",
+        min: "0",
+        max: "1",
+        step: "0.05",
+        value: alphaP,
+        onInput: (e) => setAlphaP(parseFloat(e.target.value)),
+        className: "w-full"
+      }
+    )), /* @__PURE__ */ h("div", { className: "p-3 rounded-xl bg-white border border-black/8 space-y-1.5" }, /* @__PURE__ */ h("div", { className: "flex justify-between font-semibold" }, /* @__PURE__ */ h("span", null, "Legitimacy Coefficient"), /* @__PURE__ */ h("span", { className: "font-mono text-[#5856d6]" }, alphaL.toFixed(2))), /* @__PURE__ */ h(
+      "input",
+      {
+        type: "range",
+        min: "0",
+        max: "1",
+        step: "0.05",
+        value: alphaL,
+        onInput: (e) => setAlphaL(parseFloat(e.target.value)),
+        className: "w-full"
+      }
+    )), /* @__PURE__ */ h("div", { className: "p-3 rounded-xl bg-white border border-black/8 space-y-1.5" }, /* @__PURE__ */ h("div", { className: "flex justify-between font-semibold" }, /* @__PURE__ */ h("span", null, "Urgency Coefficient"), /* @__PURE__ */ h("span", { className: "font-mono text-[#c9182b]" }, alphaU.toFixed(2))), /* @__PURE__ */ h(
+      "input",
+      {
+        type: "range",
+        min: "0",
+        max: "1",
+        step: "0.05",
+        value: alphaU,
+        onInput: (e) => setAlphaU(parseFloat(e.target.value)),
+        className: "w-full"
+      }
+    ))))), /* @__PURE__ */ h("div", { className: "apple-card overflow-hidden" }, /* @__PURE__ */ h("div", { className: "p-5 border-b border-black/8 flex flex-wrap items-center justify-between gap-2" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("h3", { className: "text-sm font-bold text-[#1d1d1f]" }, "Stakeholder Salience Matrix (Computed from ", methodology.documents_analyzed, " Filings / ", methodology.chunks_analyzed, " Chunks)"), /* @__PURE__ */ h("p", { className: "text-xs text-[#86868b] mt-0.5" }, "Theory default weights are derived from P/L/U + documentary evidence; drag any weight slider to simulate and save manual overrides")), /* @__PURE__ */ h("span", { className: "px-3 py-1 rounded-full bg-[#f5f5f7] border border-black/8 text-xs font-mono font-bold" }, methodology.manual_override_count, " Manual Overrides")), /* @__PURE__ */ h("div", { className: "overflow-x-auto" }, /* @__PURE__ */ h("table", { className: "w-full text-left border-collapse text-xs" }, /* @__PURE__ */ h("thead", null, /* @__PURE__ */ h("tr", { className: "bg-[#f5f5f7] text-[#86868b] border-b border-black/8" }, /* @__PURE__ */ h("th", { className: "p-3.5 font-bold" }, "Stakeholder & Empirical Drivers"), /* @__PURE__ */ h("th", { className: "p-3.5 font-bold" }, "Salience Class"), /* @__PURE__ */ h("th", { className: "p-3.5 font-bold text-center" }, "P / L / U (1\u20135)"), /* @__PURE__ */ h("th", { className: "p-3.5 font-bold text-center" }, "Theory Default"), /* @__PURE__ */ h("th", { className: "p-3.5 font-bold" }, "Manual Weight Adjust"), /* @__PURE__ */ h("th", { className: "p-3.5 font-bold text-right" }, "Score & Mode"))), /* @__PURE__ */ h("tbody", { className: "divide-y divide-black/5" }, methodology.stakeholders.map((s) => {
+      const draftW = draftWeights[s.stakeholder_id] !== void 0 ? draftWeights[s.stakeholder_id] : s.active_weight;
+      const projectedW = computeProjectedStakeholderWeight(s);
+      const isModifiedDraft = Math.abs(draftW - s.theory_default_weight) >= 0.05;
+      return /* @__PURE__ */ h("tr", { key: s.stakeholder_id, className: "hover:bg-black/[0.015] transition" }, /* @__PURE__ */ h("td", { className: "p-3.5 max-w-md" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#1d1d1f]" }, s.name), /* @__PURE__ */ h("div", { className: "text-[11px] text-[#515154] mt-0.5 leading-snug" }, s.empirical_drivers)), /* @__PURE__ */ h("td", { className: "p-3.5 whitespace-nowrap" }, /* @__PURE__ */ h(
+        "span",
+        {
+          className: `px-2.5 py-1 rounded-full text-[11px] font-bold border ${salienceColor(
+            s.salience_class
+          )}`
+        },
+        s.salience_class
+      )), /* @__PURE__ */ h("td", { className: "p-3.5 text-center font-mono whitespace-nowrap" }, /* @__PURE__ */ h("span", { className: "font-bold text-[#0071e3]" }, s.power), " /", " ", /* @__PURE__ */ h("span", { className: "font-bold text-[#5856d6]" }, s.legitimacy), " /", " ", /* @__PURE__ */ h("span", { className: "font-bold text-[#c9182b]" }, s.urgency)), /* @__PURE__ */ h("td", { className: "p-3.5 text-center font-mono font-bold whitespace-nowrap" }, /* @__PURE__ */ h("span", { className: "text-[#1d1d1f]" }, s.theory_default_weight, "x"), Math.abs(projectedW - s.theory_default_weight) >= 0.01 ? /* @__PURE__ */ h("div", { className: "text-[10px] text-[#0071e3]" }, "(Proj: ", projectedW, "x)") : null), /* @__PURE__ */ h("td", { className: "p-3.5 min-w-[190px]" }, /* @__PURE__ */ h("div", { className: "flex items-center gap-2.5" }, /* @__PURE__ */ h(
+        "input",
+        {
+          type: "range",
+          min: "0.5",
+          max: "3.0",
+          step: "0.1",
+          value: draftW,
+          onInput: (e) => setDraftWeights({
+            ...draftWeights,
+            [s.stakeholder_id]: parseFloat(e.target.value)
+          }),
+          className: "flex-1"
+        }
+      ), /* @__PURE__ */ h("span", { className: "font-mono font-bold text-[#0071e3] w-11 text-right tabular-nums" }, draftW.toFixed(2), "x"))), /* @__PURE__ */ h("td", { className: "p-3.5 text-right whitespace-nowrap space-y-1" }, /* @__PURE__ */ h("div", { className: "font-mono font-bold text-[#1d1d1f] tabular-nums" }, s.alignment_score !== null ? `${s.alignment_score}%` : "N/A"), /* @__PURE__ */ h("div", null, isModifiedDraft || s.is_manual_override ? /* @__PURE__ */ h(
+        "button",
+        {
+          onClick: () => handleResetAllToTheory(s.stakeholder_id),
+          className: "px-2 py-0.5 rounded-full bg-[#fff7e6] text-[#b25e00] border border-[#ffd580] text-[10px] font-bold hover:bg-[#ffefc9]",
+          title: "Click to restore Mitchell-Agle-Wood theory default"
+        },
+        "Manual (Reset)"
+      ) : /* @__PURE__ */ h("span", { className: "px-2 py-0.5 rounded-full bg-[#eaf8ee] text-[#1d7334] border border-[#a3e4b7] text-[10px] font-bold" }, "Theory Default"))));
+    }))))), /* @__PURE__ */ h("div", { className: "apple-card overflow-hidden" }, /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: () => setShowRequirementsTable(!showRequirementsTable),
+        className: "w-full p-5 flex items-center justify-between text-left hover:bg-black/[0.02] transition"
+      },
+      /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("h4", { className: "text-sm font-bold text-[#1d1d1f]" }, "Requirement-Level Parameter Weights (", methodology.requirements.length, " Requirements \u2014 Double Materiality & Congruence Scope)"), /* @__PURE__ */ h("p", { className: "text-xs text-[#86868b] mt-0.5" }, "Inspect how Regulatory Materiality, Multi-Dimension Scope, and Documentary Scrutiny set each expectation\u2019s default weight")),
+      /* @__PURE__ */ h("span", { className: "apple-btn-secondary" }, showRequirementsTable ? "Hide Parameter Table" : "Inspect Requirement Weights")
+    ), showRequirementsTable ? /* @__PURE__ */ h("div", { className: "overflow-x-auto border-t border-black/8" }, /* @__PURE__ */ h("table", { className: "w-full text-left border-collapse text-xs" }, /* @__PURE__ */ h("thead", null, /* @__PURE__ */ h("tr", { className: "bg-[#f5f5f7] text-[#86868b] border-b border-black/8" }, /* @__PURE__ */ h("th", { className: "p-3 font-bold" }, "Stakeholder"), /* @__PURE__ */ h("th", { className: "p-3 font-bold" }, "Requirement / Expectation"), /* @__PURE__ */ h("th", { className: "p-3 font-bold text-center" }, "Reg. Materiality"), /* @__PURE__ */ h("th", { className: "p-3 font-bold text-center" }, "Scope"), /* @__PURE__ */ h("th", { className: "p-3 font-bold text-center" }, "Scrutiny"), /* @__PURE__ */ h("th", { className: "p-3 font-bold text-center" }, "Theory Default"), /* @__PURE__ */ h("th", { className: "p-3 font-bold text-center" }, "Active Weight"))), /* @__PURE__ */ h("tbody", { className: "divide-y divide-black/5" }, methodology.requirements.map((req) => /* @__PURE__ */ h("tr", { key: req.expectation_id, className: "hover:bg-black/[0.015]" }, /* @__PURE__ */ h("td", { className: "p-3 font-semibold text-[#515154]" }, req.stakeholder_name), /* @__PURE__ */ h("td", { className: "p-3 font-bold text-[#1d1d1f]" }, req.title), /* @__PURE__ */ h("td", { className: "p-3 text-center font-mono" }, req.materiality_regulatory), /* @__PURE__ */ h("td", { className: "p-3 text-center font-mono" }, req.structural_scope), /* @__PURE__ */ h("td", { className: "p-3 text-center font-mono" }, req.documentary_scrutiny), /* @__PURE__ */ h("td", { className: "p-3 text-center font-mono font-bold text-[#0071e3]" }, req.theory_default_weight, "x"), /* @__PURE__ */ h("td", { className: "p-3 text-center font-mono font-bold" }, req.active_weight, "x")))))) : null)) : null, subTab === "accuracy" && activeAudit && bench ? /* @__PURE__ */ h("div", { className: "space-y-6 stagger-2" }, /* @__PURE__ */ h("div", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" }, /* @__PURE__ */ h("div", { className: "apple-card p-5" }, /* @__PURE__ */ h("div", { className: "text-[11px] font-bold uppercase tracking-wider text-[#86868b]" }, "Benchmark Accuracy & F1"), /* @__PURE__ */ h("div", { className: "text-3xl font-bold text-[#1d7334] mt-1 font-mono tabular-nums" }, bench.accuracy_pct, "%"), /* @__PURE__ */ h("div", { className: "text-xs text-[#515154] mt-1" }, "Precision ", bench.precision_pct, "% \u2022 Recall ", bench.recall_pct, "% \u2022 F1 ", bench.f1_score_pct, "%")), /* @__PURE__ */ h("div", { className: "apple-card p-5" }, /* @__PURE__ */ h("div", { className: "text-[11px] font-bold uppercase tracking-wider text-[#86868b]" }, "Quotation Provenance Rate"), /* @__PURE__ */ h("div", { className: "text-3xl font-bold text-[#0071e3] mt-1 font-mono tabular-nums" }, activeAudit.grounding_rate_pct, "%"), /* @__PURE__ */ h("div", { className: "text-xs text-[#515154] mt-1" }, activeAudit.verified_quotations_count, " / ", activeAudit.total_evidence_checked, " citations matched to source chunks")), /* @__PURE__ */ h("div", { className: "apple-card p-5" }, /* @__PURE__ */ h("div", { className: "text-[11px] font-bold uppercase tracking-wider text-[#86868b]" }, "Formula Reproducibility"), /* @__PURE__ */ h("div", { className: "text-3xl font-bold text-[#1d1d1f] mt-1 font-mono tabular-nums" }, activeAudit.max_formula_drift_pct, "% Drift"), /* @__PURE__ */ h("div", { className: "text-xs text-[#1d7334] font-semibold mt-1" }, activeAudit.is_formula_exact ? "100% Deterministic Exact Match" : "Recalibration Needed")), /* @__PURE__ */ h("div", { className: "apple-card p-5 flex flex-col justify-between" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "text-[11px] font-bold uppercase tracking-wider text-[#86868b]" }, "Guardrail Compliance"), /* @__PURE__ */ h("div", { className: "text-xl font-bold text-[#1d1d1f] mt-1 font-mono tabular-nums" }, activeAudit.citation_backed_conclusions_pct, "% Cited \u2022 ", activeAudit.anti_greenwashing_compliance_pct, "% Cap")), /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: loadAllStudioData,
+        disabled: loading,
+        className: "apple-btn-primary mt-3 w-full"
+      },
+      /* @__PURE__ */ h(RotateCcwIcon, { className: "w-3.5 h-3.5" }),
+      /* @__PURE__ */ h("span", null, loading ? "Running Audit..." : "Re-Run Live Audit")
+    ))), /* @__PURE__ */ h("div", { className: "apple-card overflow-hidden" }, /* @__PURE__ */ h("div", { className: "p-5 border-b border-black/8 flex flex-wrap items-center justify-between gap-3" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("h3", { className: "text-sm font-bold text-[#1d1d1f] flex items-center gap-2" }, /* @__PURE__ */ h(ShieldIcon, { className: "w-4 h-4 text-[#0071e3]" }), /* @__PURE__ */ h("span", null, "Gold-Standard Ground-Truth Benchmark Suite (", bench.passed_cases, "/", bench.total_cases, " Passed in ", bench.execution_time_ms, " ms)")), /* @__PURE__ */ h("p", { className: "text-xs text-[#86868b] mt-0.5" }, "Tests live provenance verification, hallucination rejection, anti-greenwashing claim caps, security sanitization, and NLP classifiers")), /* @__PURE__ */ h("div", { className: "flex flex-wrap gap-2 text-[11px] font-mono" }, /* @__PURE__ */ h("span", { className: "px-2.5 py-1 rounded-full bg-[#eaf8ee] text-[#1d7334] border border-[#a3e4b7] font-bold" }, "TP:", bench.confusion_matrix.tp, " TN:", bench.confusion_matrix.tn), /* @__PURE__ */ h("span", { className: "px-2.5 py-1 rounded-full bg-[#f5f5f7] text-[#515154] border border-black/8 font-bold" }, "FP:", bench.confusion_matrix.fp, " FN:", bench.confusion_matrix.fn))), /* @__PURE__ */ h("div", { className: "overflow-x-auto" }, /* @__PURE__ */ h("table", { className: "w-full text-left border-collapse text-xs" }, /* @__PURE__ */ h("thead", null, /* @__PURE__ */ h("tr", { className: "bg-[#f5f5f7] text-[#86868b] border-b border-black/8" }, /* @__PURE__ */ h("th", { className: "p-3.5 font-bold" }, "Category"), /* @__PURE__ */ h("th", { className: "p-3.5 font-bold" }, "Verification Test Case"), /* @__PURE__ */ h("th", { className: "p-3.5 font-bold" }, "Expected Rule Behavior"), /* @__PURE__ */ h("th", { className: "p-3.5 font-bold" }, "Actual Engine Result"), /* @__PURE__ */ h("th", { className: "p-3.5 font-bold text-right" }, "Status"))), /* @__PURE__ */ h("tbody", { className: "divide-y divide-black/5" }, bench.cases.map((tc) => /* @__PURE__ */ h("tr", { key: tc.id, className: "hover:bg-black/[0.015]" }, /* @__PURE__ */ h("td", { className: "p-3.5 font-semibold text-[#0066cc] whitespace-nowrap" }, tc.category), /* @__PURE__ */ h("td", { className: "p-3.5 font-bold text-[#1d1d1f]" }, tc.title), /* @__PURE__ */ h("td", { className: "p-3.5 text-[#515154] font-mono text-[11px]" }, tc.expected), /* @__PURE__ */ h("td", { className: "p-3.5 text-[#1d1d1f] font-mono text-[11px]" }, tc.actual), /* @__PURE__ */ h("td", { className: "p-3.5 text-right whitespace-nowrap" }, tc.passed ? /* @__PURE__ */ h("span", { className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eaf8ee] text-[#1d7334] border border-[#a3e4b7] text-[11px] font-bold" }, /* @__PURE__ */ h(CheckCircleIcon, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ h("span", null, "PASS")) : /* @__PURE__ */ h("span", { className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#fdeef0] text-[#c9182b] border border-[#f9abb4] text-[11px] font-bold" }, /* @__PURE__ */ h(AlertCircleIcon, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ h("span", null, "FAIL"))))))))), /* @__PURE__ */ h("div", { className: "apple-card overflow-hidden" }, /* @__PURE__ */ h("div", { className: "p-5 border-b border-black/8 flex flex-wrap items-center justify-between gap-2" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("h3", { className: "text-sm font-bold text-[#1d1d1f]" }, "Active Assessment Quotation Provenance Audit (", activeAudit.total_evidence_checked, " Records)"), /* @__PURE__ */ h("p", { className: "text-xs text-[#86868b] mt-0.5" }, "Every stored evidence quotation verified directly against its originating DocumentChunk text")), /* @__PURE__ */ h("span", { className: "px-3 py-1 rounded-full bg-[#e8f2fe] border border-[#b3d7ff] text-[#0066cc] text-xs font-mono font-bold" }, "Avg Overlap: ", Math.round(activeAudit.avg_match_ratio * 100), "%")), /* @__PURE__ */ h("div", { className: "overflow-x-auto" }, /* @__PURE__ */ h("table", { className: "w-full text-left border-collapse text-xs" }, /* @__PURE__ */ h("thead", null, /* @__PURE__ */ h("tr", { className: "bg-[#f5f5f7] text-[#86868b] border-b border-black/8" }, /* @__PURE__ */ h("th", { className: "p-3 font-bold" }, "ID & Type"), /* @__PURE__ */ h("th", { className: "p-3 font-bold" }, "Source Document"), /* @__PURE__ */ h("th", { className: "p-3 font-bold" }, "Extracted Quotation"), /* @__PURE__ */ h("th", { className: "p-3 font-bold text-center" }, "Match Ratio"), /* @__PURE__ */ h("th", { className: "p-3 font-bold text-right" }, "Grounding Check"))), /* @__PURE__ */ h("tbody", { className: "divide-y divide-black/5" }, activeAudit.provenance_records.map((ev) => /* @__PURE__ */ h("tr", { key: ev.evidence_id, className: "hover:bg-black/[0.015]" }, /* @__PURE__ */ h("td", { className: "p-3 whitespace-nowrap" }, /* @__PURE__ */ h("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ h("span", { className: "font-mono font-bold text-[#0071e3]" }, "#", ev.evidence_id), evidenceClassBadge(ev.classification))), /* @__PURE__ */ h("td", { className: "p-3 text-[#515154]" }, ev.document_name, " (p.", ev.page_number, ")"), /* @__PURE__ */ h("td", { className: "p-3 italic text-[#1d1d1f] max-w-md" }, "\u201C", ev.quotation_preview, "...\u201D"), /* @__PURE__ */ h("td", { className: "p-3 text-center font-mono font-bold text-[#0071e3]" }, Math.round(ev.match_ratio * 100), "%"), /* @__PURE__ */ h("td", { className: "p-3 text-right whitespace-nowrap" }, ev.verified ? /* @__PURE__ */ h("span", { className: "px-2.5 py-0.5 rounded-full bg-[#eaf8ee] text-[#1d7334] border border-[#a3e4b7] text-[11px] font-bold" }, "Verified Match") : /* @__PURE__ */ h("span", { className: "px-2.5 py-0.5 rounded-full bg-[#fff7e6] text-[#b25e00] border border-[#ffd580] text-[11px] font-bold" }, "Unlinked Sample"))))))))) : null);
+  }
+
   // src/components/DocumentsView.tsx
   var DOCUMENT_CATEGORIES = [
     "Annual Report / 10-K & Proxy",
@@ -2190,20 +2714,47 @@
 
   // src/components/StakeholdersView.tsx
   function StakeholdersView(props) {
-    const { stakeholders, onRefresh } = props;
+    const { assessmentPeriodId, stakeholders, onRefresh } = props;
     const [categoryFilter, setCategoryFilter] = useState("ALL");
     const [selectedShId, setSelectedShId] = useState(
       stakeholders[0]?.id || null
     );
     const [savingWeight, setSavingWeight] = useState(false);
+    const [methodology, setMethodology] = useState(
+      null
+    );
+    useEffect(() => {
+      if (!assessmentPeriodId) return;
+      api.getScoringMethodology(assessmentPeriodId).then(setMethodology).catch(() => {
+      });
+    }, [assessmentPeriodId, stakeholders]);
+    const salienceById = /* @__PURE__ */ new Map();
+    for (const s of methodology?.stakeholders || []) {
+      salienceById.set(s.stakeholder_id, s);
+    }
     const filtered = stakeholders.filter(
       (s) => categoryFilter === "ALL" || s.category === categoryFilter
     );
     const selectedSh = stakeholders.find((s) => s.id === selectedShId) || stakeholders[0] || null;
+    const selectedSalience = selectedSh ? salienceById.get(selectedSh.id) : void 0;
     const handleStakeholderWeightChange = async (shId, newWeight) => {
       setSavingWeight(true);
       try {
         await api.updateStakeholderWeight(shId, newWeight);
+        onRefresh();
+      } finally {
+        setSavingWeight(false);
+      }
+    };
+    const handleResetToTheory = async (shId) => {
+      if (!assessmentPeriodId) return;
+      setSavingWeight(true);
+      try {
+        const updated = await api.resetWeightsToTheoryDefaults(
+          assessmentPeriodId,
+          shId
+        );
+        setMethodology(updated);
         onRefresh();
       } finally {
         setSavingWeight(false);
@@ -2218,7 +2769,25 @@
         setSavingWeight(false);
       }
     };
-    return /* @__PURE__ */ h("div", { className: "space-y-6 text-[#1d1d1f]" }, /* @__PURE__ */ h("div", { className: "apple-card p-6 stagger-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "flex items-center gap-2.5" }, /* @__PURE__ */ h("span", { className: "w-8 h-8 rounded-xl bg-[#e8f2fe] border border-[#b3d7ff] text-[#0071e3] flex items-center justify-center shrink-0" }, /* @__PURE__ */ h(UsersIcon, { className: "w-4 h-4" })), /* @__PURE__ */ h("h2", { className: "text-lg font-bold text-[#1d1d1f] tracking-tight" }, "Stakeholder Classification & Weight Calibration Framework")), /* @__PURE__ */ h("p", { className: "text-xs text-[#86868b] mt-1" }, "Internal (4 groups) & External (6 groups). Adjust importance weights to dynamically recalculate overall alignment.")), /* @__PURE__ */ h("div", { className: "flex flex-wrap items-center gap-1 bg-[#f5f5f7] p-1 rounded-full border border-black/8 shrink-0" }, ["ALL", "Internal", "External"].map((cat) => /* @__PURE__ */ h(
+    const saliencePillStyle = (cls) => {
+      if (cls === "Definitive")
+        return "bg-[#fdeef0] text-[#c9182b] border-[#f9abb4]";
+      if (cls === "Dominant")
+        return "bg-[#e8f2fe] text-[#0066cc] border-[#b3d7ff]";
+      if (cls === "Dependent")
+        return "bg-[#fff7e6] text-[#b25e00] border-[#ffd580]";
+      return "bg-[#f2f2f7] text-[#515154] border-[#d1d1d6]";
+    };
+    return /* @__PURE__ */ h("div", { className: "space-y-6 text-[#1d1d1f]" }, /* @__PURE__ */ h("div", { className: "apple-card p-6 stagger-1 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "flex items-center gap-2.5" }, /* @__PURE__ */ h("span", { className: "w-8 h-8 rounded-xl bg-[#e8f2fe] border border-[#b3d7ff] text-[#0071e3] flex items-center justify-center shrink-0" }, /* @__PURE__ */ h(UsersIcon, { className: "w-4 h-4" })), /* @__PURE__ */ h("h2", { className: "text-lg font-bold text-[#1d1d1f] tracking-tight" }, "Stakeholder Salience & Weight Calibration Framework")), /* @__PURE__ */ h("p", { className: "text-xs text-[#86868b] mt-1" }, "Default weights derived post-analysis from Mitchell, Agle & Wood (1997) Salience Theory (Power, Legitimacy, Urgency), with full manual override flexibility.")), /* @__PURE__ */ h("div", { className: "flex flex-wrap items-center gap-2 shrink-0" }, methodology && methodology.manual_override_count > 0 ? /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: () => handleResetToTheory(),
+        disabled: savingWeight,
+        className: "apple-btn-secondary"
+      },
+      /* @__PURE__ */ h(RotateCcwIcon, { className: "w-3.5 h-3.5 text-[#0071e3]" }),
+      /* @__PURE__ */ h("span", null, "Reset All to Theory Defaults")
+    ) : null, /* @__PURE__ */ h("div", { className: "flex flex-wrap items-center gap-1 bg-[#f5f5f7] p-1 rounded-full border border-black/8" }, ["ALL", "Internal", "External"].map((cat) => /* @__PURE__ */ h(
       "button",
       {
         key: cat,
@@ -2226,8 +2795,9 @@
         className: `px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${categoryFilter === cat ? "bg-[#0071e3] text-white shadow-sm" : "text-[#515154] hover:text-[#1d1d1f]"}`
       },
       cat === "ALL" ? `All (${stakeholders.length})` : cat
-    )))), /* @__PURE__ */ h("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 stagger-2" }, filtered.map((sh) => {
+    ))))), /* @__PURE__ */ h("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 stagger-2" }, filtered.map((sh) => {
       const isSelected = selectedSh && selectedSh.id === sh.id;
+      const sal = salienceById.get(sh.id);
       const totalReq = sh.strong_count + sh.partial_count + sh.misalignment_count + sh.insufficient_count;
       const assessedReq = sh.strong_count + sh.partial_count + sh.misalignment_count;
       return /* @__PURE__ */ h(
@@ -2237,16 +2807,30 @@
           onClick: () => setSelectedShId(sh.id),
           className: `cursor-pointer apple-card p-5 card-hover flex flex-col justify-between ${isSelected ? "border-[#0071e3] ring-2 ring-[#0071e3]/20 bg-white" : "bg-white/85"}`
         },
-        /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "flex items-start justify-between gap-3" }, /* @__PURE__ */ h("div", { className: "min-w-0" }, /* @__PURE__ */ h(
+        /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "flex items-start justify-between gap-3" }, /* @__PURE__ */ h("div", { className: "min-w-0" }, /* @__PURE__ */ h("div", { className: "flex flex-wrap items-center gap-1.5" }, /* @__PURE__ */ h(
           "span",
           {
             className: `inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${sh.category === "Internal" ? "bg-[#f5eefb] text-[#5856d6] border-[#dfc3f3]" : "bg-[#e8f2fe] text-[#0066cc] border-[#b3d7ff]"}`
           },
           sh.category
-        ), /* @__PURE__ */ h("h3", { className: "text-sm font-bold text-[#1d1d1f] mt-2 leading-snug" }, sh.name)), /* @__PURE__ */ h("div", { className: "text-right shrink-0" }, /* @__PURE__ */ h("div", { className: "text-xl font-bold text-[#0071e3] font-mono tabular-nums" }, sh.alignment_score !== null ? `${sh.alignment_score}%` : "N/A"), /* @__PURE__ */ h("div", { className: "text-[11px] text-[#86868b] font-medium tabular-nums" }, "Cov: ", /* @__PURE__ */ h("strong", { className: "text-[#1d1d1f]" }, sh.evidence_coverage_pct, "%")))), /* @__PURE__ */ h("div", { className: "grid grid-cols-4 gap-2 mt-4" }, /* @__PURE__ */ h("div", { className: "py-2 px-1 rounded-xl bg-[#eaf8ee] border border-[#a3e4b7] flex flex-col items-center justify-center text-center" }, /* @__PURE__ */ h("div", { className: "font-bold text-sm text-[#1d7334] tabular-nums" }, sh.strong_count), /* @__PURE__ */ h("div", { className: "text-[10px] font-semibold text-[#248a3d]" }, "Strong")), /* @__PURE__ */ h("div", { className: "py-2 px-1 rounded-xl bg-[#fff7e6] border border-[#ffd580] flex flex-col items-center justify-center text-center" }, /* @__PURE__ */ h("div", { className: "font-bold text-sm text-[#b25e00] tabular-nums" }, sh.partial_count), /* @__PURE__ */ h("div", { className: "text-[10px] font-semibold text-[#c96500]" }, "Partial")), /* @__PURE__ */ h("div", { className: "py-2 px-1 rounded-xl bg-[#fdeef0] border border-[#f9abb4] flex flex-col items-center justify-center text-center" }, /* @__PURE__ */ h("div", { className: "font-bold text-sm text-[#c9182b] tabular-nums" }, sh.misalignment_count), /* @__PURE__ */ h("div", { className: "text-[10px] font-semibold text-[#d70015]" }, "Misalign")), /* @__PURE__ */ h("div", { className: "py-2 px-1 rounded-xl bg-[#f2f2f7] border border-[#d1d1d6] flex flex-col items-center justify-center text-center" }, /* @__PURE__ */ h("div", { className: "font-bold text-sm text-[#515154] tabular-nums" }, sh.insufficient_count), /* @__PURE__ */ h("div", { className: "text-[10px] font-semibold text-[#86868b]" }, "Insuff.")))),
-        /* @__PURE__ */ h("div", { className: "mt-4 pt-3 border-t border-black/8 flex items-center justify-between text-xs text-[#86868b]" }, /* @__PURE__ */ h("span", null, "Assessed: ", /* @__PURE__ */ h("strong", { className: "text-[#1d1d1f] tabular-nums" }, assessedReq, "/", totalReq), " reqs"), /* @__PURE__ */ h("span", null, "Weight: ", /* @__PURE__ */ h("strong", { className: "text-[#0071e3] font-mono tabular-nums" }, sh.importance_weight, "x")))
+        ), sal ? /* @__PURE__ */ h(
+          "span",
+          {
+            className: `inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${saliencePillStyle(
+              sal.salience_class
+            )}`
+          },
+          sal.salience_class
+        ) : null), /* @__PURE__ */ h("h3", { className: "text-sm font-bold text-[#1d1d1f] mt-2 leading-snug" }, sh.name)), /* @__PURE__ */ h("div", { className: "text-right shrink-0" }, /* @__PURE__ */ h("div", { className: "text-xl font-bold text-[#0071e3] font-mono tabular-nums" }, sh.alignment_score !== null ? `${sh.alignment_score}%` : "N/A"), /* @__PURE__ */ h("div", { className: "text-[11px] text-[#86868b] font-medium tabular-nums" }, "Cov: ", /* @__PURE__ */ h("strong", { className: "text-[#1d1d1f]" }, sh.evidence_coverage_pct, "%")))), /* @__PURE__ */ h("div", { className: "grid grid-cols-4 gap-2 mt-4" }, /* @__PURE__ */ h("div", { className: "py-2 px-1 rounded-xl bg-[#eaf8ee] border border-[#a3e4b7] flex flex-col items-center justify-center text-center" }, /* @__PURE__ */ h("div", { className: "font-bold text-sm text-[#1d7334] tabular-nums" }, sh.strong_count), /* @__PURE__ */ h("div", { className: "text-[10px] font-semibold text-[#248a3d]" }, "Strong")), /* @__PURE__ */ h("div", { className: "py-2 px-1 rounded-xl bg-[#fff7e6] border border-[#ffd580] flex flex-col items-center justify-center text-center" }, /* @__PURE__ */ h("div", { className: "font-bold text-sm text-[#b25e00] tabular-nums" }, sh.partial_count), /* @__PURE__ */ h("div", { className: "text-[10px] font-semibold text-[#c96500]" }, "Partial")), /* @__PURE__ */ h("div", { className: "py-2 px-1 rounded-xl bg-[#fdeef0] border border-[#f9abb4] flex flex-col items-center justify-center text-center" }, /* @__PURE__ */ h("div", { className: "font-bold text-sm text-[#c9182b] tabular-nums" }, sh.misalignment_count), /* @__PURE__ */ h("div", { className: "text-[10px] font-semibold text-[#d70015]" }, "Misalign")), /* @__PURE__ */ h("div", { className: "py-2 px-1 rounded-xl bg-[#f2f2f7] border border-[#d1d1d6] flex flex-col items-center justify-center text-center" }, /* @__PURE__ */ h("div", { className: "font-bold text-sm text-[#515154] tabular-nums" }, sh.insufficient_count), /* @__PURE__ */ h("div", { className: "text-[10px] font-semibold text-[#86868b]" }, "Insuff.")))),
+        /* @__PURE__ */ h("div", { className: "mt-4 pt-3 border-t border-black/8 flex items-center justify-between text-xs text-[#86868b]" }, /* @__PURE__ */ h("span", null, "Assessed: ", /* @__PURE__ */ h("strong", { className: "text-[#1d1d1f] tabular-nums" }, assessedReq, "/", totalReq), " reqs"), /* @__PURE__ */ h("span", { className: "flex items-center gap-1.5" }, sal ? /* @__PURE__ */ h(
+          "span",
+          {
+            className: `text-[10px] px-2 py-0.5 rounded-full font-bold border ${sal.is_manual_override ? "bg-[#fff7e6] text-[#b25e00] border-[#ffd580]" : "bg-[#eaf8ee] text-[#1d7334] border-[#a3e4b7]"}`
+          },
+          sal.is_manual_override ? "Manual" : "Theory"
+        ) : null, /* @__PURE__ */ h("strong", { className: "text-[#0071e3] font-mono tabular-nums" }, sh.importance_weight, "x")))
       );
-    })), selectedSh ? /* @__PURE__ */ h("div", { className: "apple-card p-6 space-y-5 stagger-3" }, /* @__PURE__ */ h("div", { className: "flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-black/8 pb-4" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "text-xs font-bold text-[#0071e3] uppercase tracking-wider" }, "Detailed Stakeholder Diagnostic Profile"), /* @__PURE__ */ h("h3", { className: "text-xl font-bold text-[#1d1d1f] mt-1 tracking-tight" }, selectedSh.name, " (", selectedSh.category, ")"), /* @__PURE__ */ h("div", { className: "flex flex-wrap gap-3 mt-1.5 text-xs text-[#86868b]" }, /* @__PURE__ */ h("span", null, "Influence:", " ", /* @__PURE__ */ h("strong", { className: "text-[#1d1d1f]" }, selectedSh.influence_level)), /* @__PURE__ */ h("span", null, "\u2022"), /* @__PURE__ */ h("span", null, "Dependence:", " ", /* @__PURE__ */ h("strong", { className: "text-[#1d1d1f]" }, selectedSh.dependence_level)), /* @__PURE__ */ h("span", null, "\u2022"), /* @__PURE__ */ h("span", null, "Alignment Score:", " ", /* @__PURE__ */ h("strong", { className: "text-[#0071e3] font-mono" }, selectedSh.alignment_score !== null ? `${selectedSh.alignment_score}%` : "Insufficient Evidence")))), /* @__PURE__ */ h("div", { className: "bg-[#f5f5f7] p-3.5 rounded-2xl border border-black/8 flex items-center gap-3 shrink-0" }, /* @__PURE__ */ h("div", { className: "text-xs" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#1d1d1f]" }, "Stakeholder Importance Weight"), /* @__PURE__ */ h("div", { className: "text-[11px] text-[#86868b]" }, "Recalculates Overall Alignment Score")), /* @__PURE__ */ h(
+    })), selectedSh ? /* @__PURE__ */ h("div", { className: "apple-card p-6 space-y-5 stagger-3" }, /* @__PURE__ */ h("div", { className: "flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-black/8 pb-4" }, /* @__PURE__ */ h("div", null, /* @__PURE__ */ h("div", { className: "text-xs font-bold text-[#0071e3] uppercase tracking-wider" }, "Detailed Stakeholder Diagnostic & Salience Profile"), /* @__PURE__ */ h("h3", { className: "text-xl font-bold text-[#1d1d1f] mt-1 tracking-tight" }, selectedSh.name, " (", selectedSh.category, ")"), /* @__PURE__ */ h("div", { className: "flex flex-wrap gap-3 mt-1.5 text-xs text-[#86868b]" }, /* @__PURE__ */ h("span", null, "Influence:", " ", /* @__PURE__ */ h("strong", { className: "text-[#1d1d1f]" }, selectedSh.influence_level)), /* @__PURE__ */ h("span", null, "\u2022"), /* @__PURE__ */ h("span", null, "Dependence:", " ", /* @__PURE__ */ h("strong", { className: "text-[#1d1d1f]" }, selectedSh.dependence_level)), /* @__PURE__ */ h("span", null, "\u2022"), /* @__PURE__ */ h("span", null, "Alignment Score:", " ", /* @__PURE__ */ h("strong", { className: "text-[#0071e3] font-mono" }, selectedSh.alignment_score !== null ? `${selectedSh.alignment_score}%` : "Insufficient Evidence")))), /* @__PURE__ */ h("div", { className: "bg-[#f5f5f7] p-3.5 rounded-2xl border border-black/8 flex flex-wrap items-center gap-3 shrink-0" }, /* @__PURE__ */ h("div", { className: "text-xs" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#1d1d1f]" }, "Stakeholder Importance Weight"), /* @__PURE__ */ h("div", { className: "text-[11px] text-[#86868b]" }, selectedSalience ? `Theory Default: ${selectedSalience.theory_default_weight}x (${selectedSalience.salience_class})` : "Recalculates Overall Alignment Score")), /* @__PURE__ */ h(
       "select",
       {
         disabled: savingWeight,
@@ -2257,10 +2841,55 @@
         ),
         className: "text-xs font-bold border border-black/10 rounded-full px-3.5 py-2 bg-white text-[#0071e3] shadow-sm focus:outline-none focus:border-[#0071e3]"
       },
-      [0.5, 0.8, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 2, 2.5, 3].map(
-        (w) => /* @__PURE__ */ h("option", { key: w, value: String(w) }, w.toFixed(1), "x Weight")
-      )
-    ))), /* @__PURE__ */ h("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs" }, /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#f5f5f7] border border-black/8" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#1d1d1f] mb-2" }, "Primary Interests"), /* @__PURE__ */ h("ul", { className: "space-y-1.5 text-[#515154] list-disc pl-4" }, (selectedSh.key_interests || []).map((it, idx) => /* @__PURE__ */ h("li", { key: idx }, it)))), /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#fdeef0] border border-[#f9abb4]" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#c9182b] mb-2" }, "Concerns & Potential Risks"), /* @__PURE__ */ h("ul", { className: "space-y-1.5 text-[#1d1d1f] list-disc pl-4" }, (selectedSh.concerns_and_risks || []).map((it, idx) => /* @__PURE__ */ h("li", { key: idx }, it)))), /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#e8f2fe] border border-[#b3d7ff]" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#0066cc] mb-2" }, "Relevant Corporate Policies"), /* @__PURE__ */ h("ul", { className: "space-y-1.5 text-[#1d1d1f] list-disc pl-4" }, (selectedSh.relevant_policies || []).map((it, idx) => /* @__PURE__ */ h("li", { key: idx }, it)))), /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#fff7e6] border border-[#ffd580]" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#b25e00] mb-2" }, "Potential Stakeholder Tensions"), /* @__PURE__ */ h("ul", { className: "space-y-1.5 text-[#1d1d1f] list-disc pl-4" }, (selectedSh.potential_conflicts || []).map((it, idx) => /* @__PURE__ */ h("li", { key: idx }, it))))), /* @__PURE__ */ h("div", { className: "space-y-3 pt-2" }, /* @__PURE__ */ h("div", { className: "flex items-center justify-between" }, /* @__PURE__ */ h("h4", { className: "text-xs font-bold text-[#86868b] uppercase tracking-wider" }, "Assessed Expectations for ", selectedSh.name, " (", selectedSh.expectations.length, ")"), /* @__PURE__ */ h("span", { className: "text-[11px] text-[#86868b]" }, "Adjust requirement weights individually")), /* @__PURE__ */ h("div", { className: "space-y-2.5" }, selectedSh.expectations.map((exp) => /* @__PURE__ */ h(
+      Array.from(
+        /* @__PURE__ */ new Set([
+          0.5,
+          0.8,
+          1,
+          1.1,
+          1.2,
+          1.3,
+          1.4,
+          1.5,
+          1.6,
+          1.7,
+          1.8,
+          2,
+          2.5,
+          3,
+          Number(selectedSh.importance_weight.toFixed(2)),
+          ...selectedSalience ? [selectedSalience.theory_default_weight] : []
+        ])
+      ).sort((a, b) => a - b).map((w) => /* @__PURE__ */ h("option", { key: w, value: String(w) }, w.toFixed(2), "x Weight"))
+    ), selectedSalience && selectedSalience.is_manual_override ? /* @__PURE__ */ h(
+      "button",
+      {
+        onClick: () => handleResetToTheory(selectedSh.id),
+        disabled: savingWeight,
+        className: "px-3 py-1.5 rounded-full bg-white border border-black/10 text-[11px] font-bold text-[#0071e3] hover:border-[#0071e3]"
+      },
+      "Restore ",
+      selectedSalience.theory_default_weight,
+      "x Default"
+    ) : null)), selectedSalience ? /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#fbfbfd] border border-black/8 space-y-3 text-xs" }, /* @__PURE__ */ h("div", { className: "flex flex-wrap items-center justify-between gap-2" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#1d1d1f]" }, "Mitchell, Agle & Wood (1997) Salience Breakdown \u2014", " ", /* @__PURE__ */ h("span", { className: "text-[#0071e3]" }, selectedSalience.salience_class), " ", "(", selectedSalience.mendelow_quadrant, ")"), /* @__PURE__ */ h("span", { className: "font-mono font-bold text-[#0071e3]" }, "Composite Salience: ", selectedSalience.salience_score, " / 5.0")), /* @__PURE__ */ h("div", { className: "grid grid-cols-1 sm:grid-cols-3 gap-3" }, /* @__PURE__ */ h("div", { className: "p-3 rounded-xl bg-white border border-black/8 space-y-1.5" }, /* @__PURE__ */ h("div", { className: "flex justify-between font-semibold" }, /* @__PURE__ */ h("span", null, "Power"), /* @__PURE__ */ h("span", { className: "font-mono text-[#0071e3]" }, selectedSalience.power, " / 5.0")), /* @__PURE__ */ h("div", { className: "w-full h-1.5 bg-[#e5e5ea] rounded-full overflow-hidden" }, /* @__PURE__ */ h(
+      "div",
+      {
+        className: "bg-[#0071e3] h-full rounded-full",
+        style: { width: `${selectedSalience.power / 5 * 100}%` }
+      }
+    ))), /* @__PURE__ */ h("div", { className: "p-3 rounded-xl bg-white border border-black/8 space-y-1.5" }, /* @__PURE__ */ h("div", { className: "flex justify-between font-semibold" }, /* @__PURE__ */ h("span", null, "Legitimacy"), /* @__PURE__ */ h("span", { className: "font-mono text-[#5856d6]" }, selectedSalience.legitimacy, " / 5.0")), /* @__PURE__ */ h("div", { className: "w-full h-1.5 bg-[#e5e5ea] rounded-full overflow-hidden" }, /* @__PURE__ */ h(
+      "div",
+      {
+        className: "bg-[#5856d6] h-full rounded-full",
+        style: { width: `${selectedSalience.legitimacy / 5 * 100}%` }
+      }
+    ))), /* @__PURE__ */ h("div", { className: "p-3 rounded-xl bg-white border border-black/8 space-y-1.5" }, /* @__PURE__ */ h("div", { className: "flex justify-between font-semibold" }, /* @__PURE__ */ h("span", null, "Urgency"), /* @__PURE__ */ h("span", { className: "font-mono text-[#c9182b]" }, selectedSalience.urgency, " / 5.0")), /* @__PURE__ */ h("div", { className: "w-full h-1.5 bg-[#e5e5ea] rounded-full overflow-hidden" }, /* @__PURE__ */ h(
+      "div",
+      {
+        className: "bg-[#ff3b30] h-full rounded-full",
+        style: { width: `${selectedSalience.urgency / 5 * 100}%` }
+      }
+    )))), /* @__PURE__ */ h("div", { className: "text-[11px] text-[#515154]" }, /* @__PURE__ */ h("strong", null, "Theoretical Basis:"), " ", selectedSalience.prior_rationale, " ", /* @__PURE__ */ h("strong", null, "Post-Document Calibration:"), " ", selectedSalience.empirical_drivers)) : null, /* @__PURE__ */ h("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs" }, /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#f5f5f7] border border-black/8" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#1d1d1f] mb-2" }, "Primary Interests"), /* @__PURE__ */ h("ul", { className: "space-y-1.5 text-[#515154] list-disc pl-4" }, (selectedSh.key_interests || []).map((it, idx) => /* @__PURE__ */ h("li", { key: idx }, it)))), /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#fdeef0] border border-[#f9abb4]" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#c9182b] mb-2" }, "Concerns & Potential Risks"), /* @__PURE__ */ h("ul", { className: "space-y-1.5 text-[#1d1d1f] list-disc pl-4" }, (selectedSh.concerns_and_risks || []).map((it, idx) => /* @__PURE__ */ h("li", { key: idx }, it)))), /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#e8f2fe] border border-[#b3d7ff]" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#0066cc] mb-2" }, "Relevant Corporate Policies"), /* @__PURE__ */ h("ul", { className: "space-y-1.5 text-[#1d1d1f] list-disc pl-4" }, (selectedSh.relevant_policies || []).map((it, idx) => /* @__PURE__ */ h("li", { key: idx }, it)))), /* @__PURE__ */ h("div", { className: "p-4 rounded-2xl bg-[#fff7e6] border border-[#ffd580]" }, /* @__PURE__ */ h("div", { className: "font-bold text-[#b25e00] mb-2" }, "Potential Stakeholder Tensions"), /* @__PURE__ */ h("ul", { className: "space-y-1.5 text-[#1d1d1f] list-disc pl-4" }, (selectedSh.potential_conflicts || []).map((it, idx) => /* @__PURE__ */ h("li", { key: idx }, it))))), /* @__PURE__ */ h("div", { className: "space-y-3 pt-2" }, /* @__PURE__ */ h("div", { className: "flex items-center justify-between" }, /* @__PURE__ */ h("h4", { className: "text-xs font-bold text-[#86868b] uppercase tracking-wider" }, "Assessed Expectations for ", selectedSh.name, " (", selectedSh.expectations.length, ")"), /* @__PURE__ */ h("span", { className: "text-[11px] text-[#86868b]" }, "Adjust requirement weights individually")), /* @__PURE__ */ h("div", { className: "space-y-2.5" }, selectedSh.expectations.map((exp) => /* @__PURE__ */ h(
       "div",
       {
         key: exp.id,
@@ -2285,7 +2914,19 @@
           ),
           className: "text-xs font-bold border border-black/10 rounded-full px-3 py-1.5 bg-white text-[#0071e3] shadow-sm focus:outline-none"
         },
-        [0.5, 0.8, 1, 1.2, 1.4, 1.5, 1.8, 2].map((w) => /* @__PURE__ */ h("option", { key: w, value: String(w) }, w.toFixed(1), "x"))
+        Array.from(
+          /* @__PURE__ */ new Set([
+            0.5,
+            0.8,
+            1,
+            1.2,
+            1.4,
+            1.5,
+            1.8,
+            2,
+            Number(exp.requirement_weight.toFixed(2))
+          ])
+        ).sort((a, b) => a - b).map((w) => /* @__PURE__ */ h("option", { key: w, value: String(w) }, w.toFixed(2), "x"))
       ))
     ))))) : null);
   }
@@ -2326,6 +2967,12 @@
 
   // src/main.tsx
   var NAV_SECTIONS = [
+    {
+      title: "PRESENTATION & SCORING",
+      items: [
+        { id: "demo", stepNumber: "00", label: "Class Demo & Scoring", shortLabel: "Demo", icon: AwardIcon }
+      ]
+    },
     {
       title: "DIAGNOSTIC WORKFLOW",
       items: [
@@ -2468,7 +3115,7 @@
     const handleCreateCompany = async (e) => {
       e.preventDefault();
       if (!newCompName) return;
-      const prios = newCompPriorities.split(",").map((s) => s.strip ? s.strip() : s.trim()).filter((s) => s.length > 0);
+      const prios = newCompPriorities.split(",").map((s) => s.trim()).filter((s) => s.length > 0);
       const comp = await api.createCompany({
         name: newCompName,
         ticker: newCompTicker || void 0,
@@ -2557,6 +3204,14 @@
     })), /* @__PURE__ */ h("div", { className: "flex items-center gap-2.5" }, /* @__PURE__ */ h(
       "button",
       {
+        onClick: () => setActiveTab("demo"),
+        className: "apple-btn-secondary"
+      },
+      /* @__PURE__ */ h(PlayIcon, { className: "w-3.5 h-3.5 text-[#0071e3]" }),
+      /* @__PURE__ */ h("span", null, "Class Demo")
+    ), /* @__PURE__ */ h(
+      "button",
+      {
         onClick: handleRunAnalysis,
         disabled: isAnalyzing,
         className: "apple-btn-primary btn-shimmer"
@@ -2570,7 +3225,18 @@
       },
       /* @__PURE__ */ h(ReportIcon, { className: "w-4 h-4 text-[#0071e3]" }),
       /* @__PURE__ */ h("span", null, "Export Report")
-    )))), /* @__PURE__ */ h("main", { className: "p-6 flex-1 overflow-y-auto max-w-7xl w-full mx-auto animate-fade-in" }, activeTab === "dashboard" ? /* @__PURE__ */ h(
+    )))), /* @__PURE__ */ h("main", { className: "p-6 flex-1 overflow-y-auto max-w-7xl w-full mx-auto animate-fade-in" }, activeTab === "demo" ? /* @__PURE__ */ h(
+      DemoStudioView,
+      {
+        companyId: selectedCompanyId,
+        assessmentPeriodId: selectedPeriodId,
+        onRefresh: async () => {
+          await loadInitialLists();
+          await loadPeriodData(selectedPeriodId);
+        },
+        onNavigate: setActiveTab
+      }
+    ) : null, activeTab === "dashboard" ? /* @__PURE__ */ h(
       DashboardView,
       {
         summary,
@@ -2592,6 +3258,7 @@
     ) : null, activeTab === "stakeholders" ? /* @__PURE__ */ h(
       StakeholdersView,
       {
+        assessmentPeriodId: selectedPeriodId,
         stakeholders,
         onRefresh: async () => {
           await loadInitialLists();

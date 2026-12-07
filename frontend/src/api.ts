@@ -6,9 +6,11 @@ import {
   AssessmentFullSummary,
   AssessmentPeriod,
   Company,
+  DemoAccuracyAuditReport,
   DocumentItem,
   EvidenceRecord,
   RecommendationItem,
+  ScoringMethodologyReport,
   StakeholderConflict,
   StakeholderProfile,
 } from "./types";
@@ -234,5 +236,45 @@ export const api = {
     }),
   getReport: (assessmentPeriodId: number) =>
     request<any>(`/api/reports/${assessmentPeriodId}`),
+  getScoringMethodology: (assessmentPeriodId: number) =>
+    request<ScoringMethodologyReport>(
+      `/api/analysis/${assessmentPeriodId}/scoring-methodology`
+    ),
+  updateScoringMethodology: (
+    assessmentPeriodId: number,
+    payload: {
+      alpha_power?: number;
+      alpha_legitimacy?: number;
+      alpha_urgency?: number;
+      custom_attributes?: Record<string, { power?: number; legitimacy?: number; urgency?: number }>;
+      preserve_manual_overrides?: boolean;
+      justification?: string;
+    }
+  ) =>
+    request<ScoringMethodologyReport>(
+      `/api/analysis/${assessmentPeriodId}/scoring-methodology/coefficients`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ ...payload, actor: currentUserName }),
+      }
+    ),
+  resetWeightsToTheoryDefaults: (
+    assessmentPeriodId: number,
+    stakeholderId?: number
+  ) =>
+    request<ScoringMethodologyReport>(
+      `/api/analysis/${assessmentPeriodId}/scoring-methodology/reset-defaults`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          stakeholder_id: stakeholderId,
+          actor: currentUserName,
+        }),
+      }
+    ),
+  getDemoAudit: (assessmentPeriodId: number) =>
+    request<DemoAccuracyAuditReport>(
+      `/api/analysis/${assessmentPeriodId}/demo-audit`
+    ),
 };
 

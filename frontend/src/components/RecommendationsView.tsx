@@ -124,11 +124,10 @@ export function RecommendationsView(props: {
               <button
                 key={p}
                 onClick={() => setPriorityFilter(p)}
-                className={`px-3 py-1 rounded-full font-semibold transition ${
-                  priorityFilter === p
+                className={`px-3 py-1 rounded-full font-semibold transition ${priorityFilter === p
                     ? "bg-[#0071e3] text-white shadow-sm"
                     : "text-[#515154] hover:text-[#1d1d1f]"
-                }`}
+                  }`}
               >
                 {p}
               </button>
@@ -179,9 +178,8 @@ export function RecommendationsView(props: {
           {filtered.map((rec, idx) => (
             <div
               key={rec.id}
-              className={`apple-card p-6 space-y-4 card-hover ${
-                idx < 4 ? `stagger-${idx + 2}` : "animate-fade-in"
-              }`}
+              className={`apple-card p-6 space-y-4 card-hover ${idx < 4 ? `stagger-${idx + 2}` : "animate-fade-in"
+                }`}
             >
               {/* Card Header */}
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-black/8 pb-4">
@@ -214,9 +212,8 @@ export function RecommendationsView(props: {
                     onChange={(e: any) =>
                       handleStatusChange(rec.id, e.target.value)
                     }
-                    className={`text-xs font-bold px-3.5 py-1.5 rounded-full border focus:outline-none cursor-pointer ${
-                      statusStyles[rec.status] || statusStyles.Proposed
-                    }`}
+                    className={`text-xs font-bold px-3.5 py-1.5 rounded-full border focus:outline-none cursor-pointer ${statusStyles[rec.status] || statusStyles.Proposed
+                      }`}
                   >
                     <option value="Proposed">Proposed</option>
                     <option value="Accepted">Accepted</option>

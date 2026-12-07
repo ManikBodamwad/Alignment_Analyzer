@@ -51,11 +51,10 @@ export function StructureView(props: { structureData: any | null }) {
             <div
               key={d.id}
               onClick={() => setSelectedDimCode(d.dimension_code)}
-              className={`cursor-pointer apple-card p-5 card-hover flex flex-col justify-between ${
-                isSelected
+              className={`cursor-pointer apple-card p-5 card-hover flex flex-col justify-between ${isSelected
                   ? "border-[#0071e3] ring-2 ring-[#0071e3]/20 bg-white"
                   : "bg-white/85"
-              }`}
+                }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2.5">

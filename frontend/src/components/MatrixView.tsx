@@ -186,11 +186,10 @@ export function MatrixView(props: {
                                   onClick={() => handleSelectCell(cell)}
                                   className={`w-full text-left p-2.5 rounded-xl border transition ${getCellStyle(
                                     cell.classification
-                                  )} ${
-                                    isAct
+                                  )} ${isAct
                                       ? "ring-2 ring-[#0071e3] shadow-md"
                                       : ""
-                                  }`}
+                                    }`}
                                 >
                                   <div className="flex items-center justify-between font-bold text-[11px]">
                                     <span>
@@ -389,8 +388,8 @@ export function MatrixView(props: {
                     <strong className="text-[#0071e3] font-mono">
                       {activeCell.numeric_score !== null
                         ? `${(
-                            activeCell.numeric_score * activeCell.requirement_weight
-                          ).toFixed(2)} pts`
+                          activeCell.numeric_score * activeCell.requirement_weight
+                        ).toFixed(2)} pts`
                         : "0.00 pts"}
                     </strong>
                   </div>

@@ -22,6 +22,10 @@ from backend.security import (
     log_audit_event,
     require_write_access,
 )
+from backend.services.salience_weighting import (
+    mark_expectation_manual_override,
+    mark_stakeholder_manual_override,
+)
 from backend.services.scoring_engine import recalculate_assessment_scores
 
 router = APIRouter(prefix="/api/stakeholders", tags=["Stakeholders"])
@@ -114,6 +118,9 @@ def update_stakeholder_weight(
         sh.dependence_level = payload.dependence_level
 
     db.commit()
+    mark_stakeholder_manual_override(
+        db, sh.assessment_period_id, sh.id, payload.importance_weight
+    )
     recalculate_assessment_scores(db, sh.assessment_period_id)
     db.refresh(sh)
 
@@ -159,6 +166,9 @@ def update_expectation_weight(
     before = {"requirement_weight": exp.requirement_weight}
     exp.requirement_weight = payload.requirement_weight
     db.commit()
+    mark_expectation_manual_override(
+        db, exp.assessment_period_id, exp.id, payload.requirement_weight
+    )
     recalculate_assessment_scores(db, exp.assessment_period_id)
     db.refresh(exp)
 

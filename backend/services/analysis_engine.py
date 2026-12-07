@@ -40,6 +40,7 @@ from backend.services.evidence_validator import (
     verify_quotation_in_chunk,
 )
 from backend.services.llm_provider import call_external_llm_json
+from backend.services.salience_weighting import apply_theory_weights
 from backend.services.scoring_engine import (
     map_classification_to_score,
     recalculate_assessment_scores,
@@ -1075,13 +1076,16 @@ def run_full_diagnostic_analysis(
     period.last_analyzed_at = datetime.now(timezone.utc)
     db.commit()
 
-    scores = recalculate_assessment_scores(db, period.id)
+    # Apply theory-grounded default stakeholder & requirement weights calibrated from analyzed documents
+    theory_res = apply_theory_weights(db, period.id, preserve_manual_overrides=True)
+    scores = theory_res["recalculated_scores"]
     return {
         "status": "completed",
         "documents_analyzed": len(docs),
         "chunks_indexed": len(chunks),
         "evidence_extracted": len(created_evidence),
         "scores": scores,
+        "scoring_methodology": theory_res["methodology"],
     }
 
 

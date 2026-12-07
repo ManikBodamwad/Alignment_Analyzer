@@ -20,7 +20,7 @@ export function ReportView(props: {
 
   useEffect(() => {
     if (assessmentPeriodId) {
-      api.getReport(assessmentPeriodId).then(setReport).catch(() => {});
+      api.getReport(assessmentPeriodId).then(setReport).catch(() => { });
     }
   }, [assessmentPeriodId]);
 
@@ -83,11 +83,10 @@ export function ReportView(props: {
                 <button
                   key={cl}
                   onClick={() => setEvFilter(cl)}
-                  className={`px-3 py-1 rounded-full font-semibold transition ${
-                    evFilter === cl
+                  className={`px-3 py-1 rounded-full font-semibold transition ${evFilter === cl
                       ? "bg-[#0071e3] text-white shadow-sm"
                       : "text-[#515154] hover:text-[#1d1d1f]"
-                  }`}
+                    }`}
                 >
                   {cl.replace(/_/g, " ")}
                 </button>

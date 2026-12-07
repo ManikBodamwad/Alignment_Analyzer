@@ -163,11 +163,10 @@ export function EvidenceToInsightFlow(props: EvidenceToInsightFlowProps) {
             <div
               key={node.id}
               onClick={() => setSelectedNodeId(node.id)}
-              className={`cursor-pointer rounded-2xl p-4 transition-all duration-200 border relative flex flex-col justify-between ${
-                isSelected
+              className={`cursor-pointer rounded-2xl p-4 transition-all duration-200 border relative flex flex-col justify-between ${isSelected
                   ? "bg-white border-[#0071e3] shadow-lg ring-2 ring-[#0071e3]/20"
                   : "bg-white/80 border-black/8 hover:border-[#0071e3]/40 hover:bg-white shadow-sm"
-              }`}
+                }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
@@ -175,13 +174,12 @@ export function EvidenceToInsightFlow(props: EvidenceToInsightFlowProps) {
                     STAGE {node.step}
                   </span>
                   <span
-                    className={`w-2 h-2 rounded-full ${
-                      node.status === "verified"
+                    className={`w-2 h-2 rounded-full ${node.status === "verified"
                         ? "bg-[#34c759]"
                         : node.status === "live"
-                        ? "bg-[#0071e3]"
-                        : "bg-[#5856d6]"
-                    }`}
+                          ? "bg-[#0071e3]"
+                          : "bg-[#5856d6]"
+                      }`}
                   />
                 </div>
                 <div className="text-xs font-bold text-[#1d1d1f] leading-snug">

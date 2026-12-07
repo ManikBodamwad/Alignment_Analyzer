@@ -174,16 +174,14 @@ export function ComparisonView(props: {
               <div className="mt-3 flex items-baseline gap-6">
                 <div>
                   <div
-                    className={`text-2xl font-bold font-mono tabular-nums ${
-                      (comparison.overall_alignment_delta || 0) >= 0
+                    className={`text-2xl font-bold font-mono tabular-nums ${(comparison.overall_alignment_delta || 0) >= 0
                         ? "text-[#1d7334]"
                         : "text-[#d70015]"
-                    }`}
+                      }`}
                   >
                     {comparison.overall_alignment_delta !== null
-                      ? `${
-                          comparison.overall_alignment_delta >= 0 ? "+" : ""
-                        }${comparison.overall_alignment_delta}%`
+                      ? `${comparison.overall_alignment_delta >= 0 ? "+" : ""
+                      }${comparison.overall_alignment_delta}%`
                       : "N/A"}
                   </div>
                   <div className="text-xs text-[#86868b]">Alignment Delta</div>
@@ -233,13 +231,12 @@ export function ComparisonView(props: {
                       </span>
                       {sc.alignment_delta !== null ? (
                         <span
-                          className={`px-2.5 py-0.5 rounded-full font-mono font-bold border tabular-nums ${
-                            sc.alignment_delta > 0
+                          className={`px-2.5 py-0.5 rounded-full font-mono font-bold border tabular-nums ${sc.alignment_delta > 0
                               ? "bg-[#eaf8ee] text-[#1d7334] border-[#a3e4b7]"
                               : sc.alignment_delta < 0
-                              ? "bg-[#fdeef0] text-[#c9182b] border-[#f9abb4]"
-                              : "bg-[#f2f2f7] text-[#636366] border-[#d1d1d6]"
-                          }`}
+                                ? "bg-[#fdeef0] text-[#c9182b] border-[#f9abb4]"
+                                : "bg-[#f2f2f7] text-[#636366] border-[#d1d1d6]"
+                            }`}
                         >
                           {sc.alignment_delta > 0 ? "+" : ""}
                           {sc.alignment_delta}%

@@ -27,15 +27,15 @@ export function SettingsView(props: {
   const [llmMsg, setLlmMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    api.getAuditLogs(assessmentPeriodId).then(setAuditLogs).catch(() => {});
-    api.getPrompts().then(setPrompts).catch(() => {});
+    api.getAuditLogs(assessmentPeriodId).then(setAuditLogs).catch(() => { });
+    api.getPrompts().then(setPrompts).catch(() => { });
     api
       .getLlmConfig()
       .then((cfg) => {
         setLlmConfig(cfg);
         if (cfg.llm_model) setLlmModelInput(cfg.llm_model);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [assessmentPeriodId]);
 
   const handleSaveLlmConfig = async (ev: Event) => {

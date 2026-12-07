@@ -283,8 +283,8 @@ export function ConflictsView(props: {
                   c.severity === "Critical"
                     ? "#ff3b30"
                     : c.severity === "High"
-                    ? "#ff9500"
-                    : "#5856d6";
+                      ? "#ff9500"
+                      : "#5856d6";
 
                 return (
                   <g
@@ -402,11 +402,10 @@ export function ConflictsView(props: {
             <div
               key={c.id}
               onClick={() => setSelectedConflictId(c.id)}
-              className={`apple-card p-5 cursor-pointer card-hover flex flex-col justify-between gap-3 ${
-                isSel
+              className={`apple-card p-5 cursor-pointer card-hover flex flex-col justify-between gap-3 ${isSel
                   ? "border-[#0071e3] ring-2 ring-[#0071e3]/20 bg-white"
                   : "bg-white/85"
-              }`}
+                }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-3">

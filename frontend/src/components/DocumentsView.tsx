@@ -300,11 +300,10 @@ export function DocumentsView(props: {
                   <td className="p-3.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                          doc.processing_status === "completed"
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${doc.processing_status === "completed"
                             ? "bg-[#eaf8ee] text-[#1d7334] border-[#a3e4b7]"
                             : "bg-[#fdeef0] text-[#c9182b] border-[#f9abb4]"
-                        }`}
+                          }`}
                       >
                         {doc.processing_status}
                       </span>

@@ -208,3 +208,139 @@ export interface RecommendationItem {
   evidence_ids: number[];
 }
 
+export interface StakeholderSalienceDetail {
+  stakeholder_id: number;
+  slug: string;
+  name: string;
+  category: string;
+  power: number;
+  legitimacy: number;
+  urgency: number;
+  base_power: number;
+  base_legitimacy: number;
+  base_urgency: number;
+  salience_score: number;
+  salience_class: string;
+  mendelow_quadrant: string;
+  theory_default_weight: number;
+  active_weight: number;
+  weight_delta: number;
+  is_manual_override: boolean;
+  prior_rationale: string;
+  empirical_drivers: string;
+  alignment_score: number | null;
+  evidence_coverage_pct: number;
+  weighted_contribution: number;
+  metrics: {
+    evidence_count: number;
+    fact_count: number;
+    third_party_count: number;
+    contradictory_count: number;
+    misaligned_count: number;
+    conflict_count: number;
+    chunk_mention_rate: number;
+  };
+}
+
+export interface RequirementMaterialityDetail {
+  expectation_id: number;
+  stakeholder_id: number;
+  stakeholder_name: string;
+  title: string;
+  materiality_regulatory: number;
+  structural_scope: number;
+  documentary_scrutiny: number;
+  theory_default_weight: number;
+  active_weight: number;
+  weight_delta: number;
+  is_manual_override: boolean;
+  mapped_dimension_codes: string[];
+}
+
+export interface ScoringMethodologyReport {
+  assessment_period_id: number;
+  period_title: string;
+  documents_analyzed: number;
+  chunks_analyzed: number;
+  theory_framework: {
+    primary_theory: string;
+    supporting_theories: string[];
+    stakeholder_formula: string;
+    requirement_formula: string;
+    alignment_formula: string;
+  };
+  coefficients: {
+    alpha_power: number;
+    alpha_legitimacy: number;
+    alpha_urgency: number;
+  };
+  manual_override_count: number;
+  score_decomposition: {
+    overall_alignment_score: number | null;
+    recomputed_active_score: number | null;
+    theory_baseline_score: number | null;
+    score_delta_from_theory: number | null;
+    active_numerator: number;
+    active_denominator: number;
+    evidence_coverage_pct: number;
+  };
+  stakeholders: StakeholderSalienceDetail[];
+  requirements: RequirementMaterialityDetail[];
+}
+
+export interface DemoAccuracyAuditReport {
+  assessment_period_id: number;
+  company_name: string;
+  period_title: string;
+  pipeline_stages: {
+    step: string;
+    title: string;
+    subtitle: string;
+    metrics: Record<string, any>;
+    highlights: any[];
+  }[];
+  active_period_audit: {
+    total_evidence_checked: number;
+    verified_quotations_count: number;
+    grounding_rate_pct: number;
+    avg_match_ratio: number;
+    max_formula_drift_pct: number;
+    is_formula_exact: boolean;
+    insufficient_evidence_excluded_pct: number;
+    citation_backed_conclusions_pct: number;
+    anti_greenwashing_compliance_pct: number;
+    provenance_records: {
+      evidence_id: number;
+      classification: string;
+      document_name: string;
+      page_number: number;
+      chunk_id: number | null;
+      verified: boolean;
+      match_ratio: number;
+      quality_score: number;
+      quotation_preview: string;
+    }[];
+  };
+  benchmark_suite: {
+    total_cases: number;
+    passed_cases: number;
+    failed_cases: number;
+    accuracy_pct: number;
+    precision_pct: number;
+    recall_pct: number;
+    f1_score_pct: number;
+    confusion_matrix: { tp: number; tn: number; fp: number; fn: number };
+    execution_time_ms: number;
+    cases: {
+      id: number;
+      category: string;
+      title: string;
+      expected: string;
+      actual: string;
+      passed: boolean;
+      latency_ms: number;
+    }[];
+  };
+}
+
+

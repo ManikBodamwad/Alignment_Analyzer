@@ -170,7 +170,7 @@ export function DashboardView(props: {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {/* Step 1 */}
-          <div 
+          <div
             onClick={() => onNavigate("documents")}
             className="p-4 rounded-2xl bg-[#f5f5f7]/80 hover:bg-white border border-black/5 hover:border-[#0071e3]/30 cursor-pointer card-hover transition group shadow-sm"
           >
@@ -187,7 +187,7 @@ export function DashboardView(props: {
           </div>
 
           {/* Step 2 */}
-          <div 
+          <div
             onClick={() => onNavigate("stakeholders")}
             className="p-4 rounded-2xl bg-[#f5f5f7]/80 hover:bg-white border border-black/5 hover:border-[#0071e3]/30 cursor-pointer card-hover transition group shadow-sm"
           >
@@ -204,7 +204,7 @@ export function DashboardView(props: {
           </div>
 
           {/* Step 3 */}
-          <div 
+          <div
             onClick={() => onNavigate("structure")}
             className="p-4 rounded-2xl bg-[#f5f5f7]/80 hover:bg-white border border-black/5 hover:border-[#0071e3]/30 cursor-pointer card-hover transition group shadow-sm"
           >
@@ -221,7 +221,7 @@ export function DashboardView(props: {
           </div>
 
           {/* Step 4 */}
-          <div 
+          <div
             onClick={() => onNavigate("matrix")}
             className="p-4 rounded-2xl bg-[#0071e3]/5 hover:bg-white border border-[#0071e3]/20 hover:border-[#0071e3] cursor-pointer card-hover transition group shadow-sm"
           >
@@ -238,7 +238,7 @@ export function DashboardView(props: {
           </div>
 
           {/* Step 5 */}
-          <div 
+          <div
             onClick={() => onNavigate("recommendations")}
             className="p-4 rounded-2xl bg-[#f5f5f7]/80 hover:bg-white border border-black/5 hover:border-[#ff9500]/40 cursor-pointer card-hover transition group shadow-sm"
           >
@@ -266,8 +266,8 @@ export function DashboardView(props: {
             (assessment.overall_alignment_score || 0) >= 75
               ? "#34c759"
               : (assessment.overall_alignment_score || 0) >= 55
-              ? "#ff9500"
-              : "#ff3b30"
+                ? "#ff9500"
+                : "#ff3b30"
           }
         />
         <RadialScoreGauge
@@ -613,7 +613,7 @@ export function DashboardView(props: {
               {aiResult.executive_summary}
             </p>
             {aiResult.targeted_question_response &&
-            aiResult.targeted_question_response !== aiResult.executive_summary ? (
+              aiResult.targeted_question_response !== aiResult.executive_summary ? (
               <div className="p-3.5 rounded-xl bg-[#f5f5f7] border border-black/8">
                 <div className="font-bold text-[#1d1d1f] mb-1">
                   Targeted Diagnostic Response:
@@ -681,10 +681,10 @@ export function DashboardView(props: {
                 score === null
                   ? "bg-[#8e8e93]"
                   : score >= 75
-                  ? "bg-[#34c759]"
-                  : score >= 55
-                  ? "bg-[#ff9500]"
-                  : "bg-[#ff3b30]";
+                    ? "bg-[#34c759]"
+                    : score >= 55
+                      ? "bg-[#ff9500]"
+                      : "bg-[#ff3b30]";
               return (
                 <div key={sh.id} className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

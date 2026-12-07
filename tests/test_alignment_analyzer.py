@@ -361,4 +361,100 @@ def test_evidence_validator_provenance_and_hallucination_rejection():
     assert match_bad is None
 
 
+def test_theory_grounded_salience_weighting_and_manual_override_cycle(
+    client: TestClient,
+):
+    """
+    Verify Mitchell-Agle-Wood (1997) post-document theory weighting, coefficient updates,
+    manual override tracking, and resetting back to theory defaults.
+    """
+    meth_res = client.get("/api/analysis/2/scoring-methodology")
+    assert meth_res.status_code == 200
+    meth = meth_res.json()
+    assert "Mitchell, Agle & Wood" in meth["theory_framework"]["primary_theory"]
+    assert len(meth["stakeholders"]) == 10
+    assert len(meth["requirements"]) >= 10
+    for s in meth["stakeholders"]:
+        assert 1.0 <= s["power"] <= 5.0
+        assert 1.0 <= s["legitimacy"] <= 5.0
+        assert 1.0 <= s["urgency"] <= 5.0
+        assert 0.5 <= s["theory_default_weight"] <= 2.0
+        assert s["salience_class"] in {
+            "Definitive", "Dominant", "Dependent", "Dangerous",
+            "Dormant", "Discretionary", "Demanding", "Latent",
+        }
+
+    # Update global attribute coefficients (emphasize Urgency)
+    coef_res = client.put(
+        "/api/analysis/2/scoring-methodology/coefficients",
+        json={
+            "alpha_power": 0.25,
+            "alpha_legitimacy": 0.25,
+            "alpha_urgency": 0.50,
+            "preserve_manual_overrides": True,
+            "justification": "Test emphasizing Urgency attribute",
+        },
+    )
+    assert coef_res.status_code == 200
+    coef_data = coef_res.json()
+    assert coef_data["coefficients"]["alpha_urgency"] == 0.5
+
+    # Manually override first stakeholder weight and confirm manual flag
+    first_sh = coef_data["stakeholders"][0]
+    w_res = client.put(
+        f"/api/stakeholders/{first_sh['stakeholder_id']}/weight",
+        json={"importance_weight": 2.4, "justification": "Instructor manual weight demo"},
+    )
+    assert w_res.status_code == 200
+
+    after_manual = client.get("/api/analysis/2/scoring-methodology").json()
+    updated_first = next(
+        s for s in after_manual["stakeholders"] if s["stakeholder_id"] == first_sh["stakeholder_id"]
+    )
+    assert updated_first["active_weight"] == 2.4
+    assert updated_first["is_manual_override"] is True
+
+    # Reset all weights back to theory defaults
+    reset_res = client.post(
+        "/api/analysis/2/scoring-methodology/reset-defaults",
+        json={"justification": "Restore theory defaults"},
+    )
+    assert reset_res.status_code == 200
+    reset_data = reset_res.json()
+    assert reset_data["manual_override_count"] == 0
+    restored_first = next(
+        s for s in reset_data["stakeholders"] if s["stakeholder_id"] == first_sh["stakeholder_id"]
+    )
+    assert restored_first["active_weight"] == restored_first["theory_default_weight"]
+    assert restored_first["is_manual_override"] is False
+
+    logs = client.get("/api/analysis/2/audit-logs").json()
+    action_types = {l["action_type"] for l in logs}
+    assert "UPDATE_SCORING_METHODOLOGY" in action_types
+    assert "RESET_WEIGHTS_TO_THEORY_DEFAULTS" in action_types
+
+
+def test_demo_flow_and_accuracy_benchmark_audit(client: TestClient):
+    """Verify live 6-stage flow trace, quotation grounding audit, and 10-case benchmark suite."""
+    res = client.get("/api/analysis/2/demo-audit")
+    assert res.status_code == 200
+    data = res.json()
+
+    assert len(data["pipeline_stages"]) == 6
+    audit = data["active_period_audit"]
+    assert audit["total_evidence_checked"] >= 1
+    assert audit["grounding_rate_pct"] >= 0.0
+    assert audit["max_formula_drift_pct"] == 0.0
+    assert audit["is_formula_exact"] is True
+    assert audit["insufficient_evidence_excluded_pct"] == 100.0
+    assert audit["citation_backed_conclusions_pct"] == 100.0
+
+    bench = data["benchmark_suite"]
+    assert bench["total_cases"] == 10
+    assert bench["passed_cases"] == 10
+    assert bench["accuracy_pct"] == 100.0
+    assert bench["f1_score_pct"] == 100.0
+
+
+
 

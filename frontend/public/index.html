@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,7 +10,8 @@
   <title>Alignment Analyzer | Organizational Diagnostic Intelligence</title>
 
   <!-- Inline Vector Favicon matching Brand Logo -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230071e3'/%3E%3Cstop offset='55%25' stop-color='%232997ff'/%3E%3Cstop offset='100%25' stop-color='%235856d6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='48' height='48' rx='12' fill='url(%23g)'/%3E%3Cellipse cx='24' cy='24' rx='15' ry='6.5' fill='none' stroke='white' stroke-width='2' transform='rotate(30 24 24)' opacity='0.9'/%3E%3Cellipse cx='24' cy='24' rx='15' ry='6.5' fill='none' stroke='white' stroke-width='2' transform='rotate(-30 24 24)' opacity='0.9'/%3E%3Ccircle cx='24' cy='24' r='3.5' fill='white'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230071e3'/%3E%3Cstop offset='55%25' stop-color='%232997ff'/%3E%3Cstop offset='100%25' stop-color='%235856d6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='48' height='48' rx='12' fill='url(%23g)'/%3E%3Cellipse cx='24' cy='24' rx='15' ry='6.5' fill='none' stroke='white' stroke-width='2' transform='rotate(30 24 24)' opacity='0.9'/%3E%3Cellipse cx='24' cy='24' rx='15' ry='6.5' fill='none' stroke='white' stroke-width='2' transform='rotate(-30 24 24)' opacity='0.9'/%3E%3Ccircle cx='24' cy='24' r='3.5' fill='white'/%3E%3C/svg%3E" />
 
   <!-- Tailwind CSS v3 CDN for full responsive grid, flex, spacing & typography coverage -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -17,7 +19,9 @@
   <!-- Apple SF Pro Fallback & Clean Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
 
   <style>
     :root {
@@ -57,10 +61,23 @@
     }
 
     /* Custom Apple Scrollbar */
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.16); border-radius: 980px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.30); }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.16);
+      border-radius: 980px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 0, 0, 0.30);
+    }
 
     /* =========================================================================
        LIVING APPLE AURORA MESH GRADIENT BACKGROUND
@@ -135,14 +152,12 @@
       left: -20%;
       width: 140%;
       height: 160%;
-      background: conic-gradient(
-        from 120deg at 50% 50%,
-        rgba(0, 113, 227, 0.05) 0deg,
-        rgba(88, 86, 214, 0.06) 90deg,
-        rgba(41, 151, 255, 0.04) 180deg,
-        rgba(52, 199, 89, 0.05) 270deg,
-        rgba(0, 113, 227, 0.05) 360deg
-      );
+      background: conic-gradient(from 120deg at 50% 50%,
+          rgba(0, 113, 227, 0.05) 0deg,
+          rgba(88, 86, 214, 0.06) 90deg,
+          rgba(41, 151, 255, 0.04) 180deg,
+          rgba(52, 199, 89, 0.05) 270deg,
+          rgba(0, 113, 227, 0.05) 360deg);
       animation: ribbonRotate 45s linear infinite;
       opacity: 0.9;
     }
@@ -156,34 +171,76 @@
     }
 
     @keyframes appleMeshFloat1 {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      50% { transform: translate3d(14%, 12%, 0) scale(1.12); }
-      100% { transform: translate3d(-8%, 22%, 0) scale(0.95); }
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      50% {
+        transform: translate3d(14%, 12%, 0) scale(1.12);
+      }
+
+      100% {
+        transform: translate3d(-8%, 22%, 0) scale(0.95);
+      }
     }
+
     @keyframes appleMeshFloat2 {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      50% { transform: translate3d(-16%, -10%, 0) scale(1.09); }
-      100% { transform: translate3d(-6%, 18%, 0) scale(0.96); }
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      50% {
+        transform: translate3d(-16%, -10%, 0) scale(1.09);
+      }
+
+      100% {
+        transform: translate3d(-6%, 18%, 0) scale(0.96);
+      }
     }
+
     @keyframes appleMeshFloat3 {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      50% { transform: translate3d(16%, -12%, 0) scale(1.14); }
-      100% { transform: translate3d(-6%, -22%, 0) scale(0.92); }
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      50% {
+        transform: translate3d(16%, -12%, 0) scale(1.14);
+      }
+
+      100% {
+        transform: translate3d(-6%, -22%, 0) scale(0.92);
+      }
     }
+
     @keyframes appleMeshFloat4 {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      50% { transform: translate3d(18%, -14%, 0) scale(1.10); }
-      100% { transform: translate3d(6%, 14%, 0) scale(0.94); }
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      50% {
+        transform: translate3d(18%, -14%, 0) scale(1.10);
+      }
+
+      100% {
+        transform: translate3d(6%, 14%, 0) scale(0.94);
+      }
     }
+
     @keyframes ribbonRotate {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
     }
 
     /* =========================================================================
        APPLE CARDS, FROSTED GLASS & SURFACES
        ========================================================================= */
-    .glass-card, .apple-card {
+    .glass-card,
+    .apple-card {
       background: rgba(255, 255, 255, 0.88);
       backdrop-filter: blur(28px) saturate(180%);
       -webkit-backdrop-filter: blur(28px) saturate(180%);
@@ -192,20 +249,22 @@
       color: var(--apple-text);
       box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.03);
       transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-                  box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-                  border-color 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.32s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .glass-card:hover, .apple-card:hover {
+    .glass-card:hover,
+    .apple-card:hover {
       box-shadow: 0 14px 34px -6px rgba(0, 113, 227, 0.11), 0 2px 8px rgba(0, 0, 0, 0.04);
       border-color: rgba(0, 113, 227, 0.24);
     }
 
     .card-hover {
       transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-                  box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-                  border-color 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.28s cubic-bezier(0.16, 1, 0.3, 1);
     }
+
     .card-hover:hover {
       transform: translateY(-3px);
       box-shadow: 0 16px 36px -6px rgba(0, 113, 227, 0.14), 0 3px 10px rgba(0, 0, 0, 0.05);
@@ -233,14 +292,17 @@
       overflow: hidden;
       white-space: nowrap;
     }
+
     .apple-btn-primary:hover {
       background: linear-gradient(135deg, #0077ed 0%, #2997ff 100%);
       box-shadow: 0 6px 20px rgba(0, 113, 227, 0.38);
       transform: translateY(-1px) scale(1.015);
     }
+
     .apple-btn-primary:active {
       transform: scale(0.98);
     }
+
     .apple-btn-primary:disabled {
       opacity: 0.6;
       cursor: not-allowed;
@@ -263,6 +325,7 @@
       cursor: pointer;
       white-space: nowrap;
     }
+
     .apple-btn-secondary:hover {
       background-color: #ffffff;
       border-color: #0071e3;
@@ -270,6 +333,7 @@
       box-shadow: 0 4px 14px rgba(0, 113, 227, 0.12);
       transform: translateY(-1px) scale(1.015);
     }
+
     .apple-btn-secondary:active {
       transform: scale(0.98);
     }
@@ -282,6 +346,7 @@
         opacity: 0;
         transform: translate3d(0, 14px, 0) scale(0.992);
       }
+
       to {
         opacity: 1;
         transform: translate3d(0, 0, 0) scale(1);
@@ -292,21 +357,40 @@
       animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
-    .stagger-1 { animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both; }
-    .stagger-2 { animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.09s both; }
-    .stagger-3 { animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both; }
-    .stagger-4 { animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.19s both; }
-    .stagger-5 { animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both; }
-    .stagger-6 { animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.29s both; }
+    .stagger-1 {
+      animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+    }
+
+    .stagger-2 {
+      animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.09s both;
+    }
+
+    .stagger-3 {
+      animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+    }
+
+    .stagger-4 {
+      animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.19s both;
+    }
+
+    .stagger-5 {
+      animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both;
+    }
+
+    .stagger-6 {
+      animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.29s both;
+    }
 
     @keyframes barReveal {
       from {
         transform: scaleX(0);
       }
+
       to {
         transform: scaleX(1);
       }
     }
+
     .bar-grow {
       transform-origin: left center;
       animation: barReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
@@ -317,31 +401,51 @@
         stroke-dashoffset: -24;
       }
     }
+
     .animate-dash-flow {
       stroke-dasharray: 7 5;
       animation: dashFlow 1.2s linear infinite;
     }
 
     @keyframes logoOrbitSlow {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
     }
+
     .animate-logo-orbit {
       transform-origin: 24px 24px;
       animation: logoOrbitSlow 22s linear infinite;
     }
 
     @keyframes radarRing {
-      0% { transform: scale(0.95); opacity: 0.75; }
-      70% { transform: scale(1.65); opacity: 0; }
-      100% { transform: scale(1.65); opacity: 0; }
+      0% {
+        transform: scale(0.95);
+        opacity: 0.75;
+      }
+
+      70% {
+        transform: scale(1.65);
+        opacity: 0;
+      }
+
+      100% {
+        transform: scale(1.65);
+        opacity: 0;
+      }
     }
+
     .live-dot {
       position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
+
     .live-dot::after {
       content: "";
       position: absolute;
@@ -357,6 +461,7 @@
       position: relative;
       overflow: hidden;
     }
+
     .btn-shimmer::after {
       content: "";
       position: absolute;
@@ -369,13 +474,23 @@
       animation: shimmerBeam 4.5s ease-in-out infinite;
       pointer-events: none;
     }
+
     @keyframes shimmerBeam {
-      0% { transform: skewX(-20deg) translateX(-160%); }
-      55% { transform: skewX(-20deg) translateX(280%); }
-      100% { transform: skewX(-20deg) translateX(280%); }
+      0% {
+        transform: skewX(-20deg) translateX(-160%);
+      }
+
+      55% {
+        transform: skewX(-20deg) translateX(280%);
+      }
+
+      100% {
+        transform: skewX(-20deg) translateX(280%);
+      }
     }
   </style>
 </head>
+
 <body>
   <!-- Apple Living Animated Mesh Gradient Canvas -->
   <div class="apple-mesh-backdrop">
@@ -388,16 +503,33 @@
   </div>
 
   <div id="root">
-    <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#1d1d1f;background:transparent;position:relative;z-index:10;">
-      <div style="text-align:center;padding:40px;background:rgba(255,255,255,0.88);backdrop-filter:blur(24px);border-radius:24px;border:1px solid rgba(0,0,0,0.08);box-shadow:0 12px 32px rgba(0,0,0,0.06);">
-        <div style="width:36px;height:36px;border:3px solid #0071e3;border-top-color:transparent;border-radius:50%;margin:0 auto 16px;animation:spin 0.9s linear infinite;"></div>
-        <h2 style="font-size:20px;font-weight:600;letter-spacing:-0.02em;margin-bottom:8px;">Initializing Diagnostic Engine</h2>
-        <p style="font-size:14px;color:#86868b;">Loading verified evidence, stakeholder models, and organizational dimensions...</p>
+    <div
+      style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#1d1d1f;background:transparent;position:relative;z-index:10;">
+      <div
+        style="text-align:center;padding:40px;background:rgba(255,255,255,0.88);backdrop-filter:blur(24px);border-radius:24px;border:1px solid rgba(0,0,0,0.08);box-shadow:0 12px 32px rgba(0,0,0,0.06);">
+        <div
+          style="width:36px;height:36px;border:3px solid #0071e3;border-top-color:transparent;border-radius:50%;margin:0 auto 16px;animation:spin 0.9s linear infinite;">
+        </div>
+        <h2 style="font-size:20px;font-weight:600;letter-spacing:-0.02em;margin-bottom:8px;">Initializing Diagnostic
+          Engine</h2>
+        <p style="font-size:14px;color:#86868b;">Loading verified evidence, stakeholder models, and organizational
+          dimensions...</p>
       </div>
     </div>
   </div>
 
-  <style>@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }</style>
+  <style>
+    @keyframes spin {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
   <script src="/bundle.js?v=20261113_apple_02"></script>
 </body>
+
 </html>

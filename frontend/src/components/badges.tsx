@@ -48,9 +48,8 @@ export function evidenceClassBadge(evType: string) {
   };
   return (
     <span
-      className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-md text-[11px] border font-mono tracking-wide text-center whitespace-nowrap ${
-        styles[evType] || "bg-[#f2f2f7] text-[#1d1d1f] border-[#d1d1d6]"
-      }`}
+      className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-md text-[11px] border font-mono tracking-wide text-center whitespace-nowrap ${styles[evType] || "bg-[#f2f2f7] text-[#1d1d1f] border-[#d1d1d6]"
+        }`}
     >
       {evType.replace(/_/g, " ")}
     </span>
@@ -66,9 +65,8 @@ export function priorityBadge(priority: string) {
   };
   return (
     <span
-      className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] border uppercase tracking-wider text-center whitespace-nowrap ${
-        styles[priority] || styles.Medium
-      }`}
+      className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] border uppercase tracking-wider text-center whitespace-nowrap ${styles[priority] || styles.Medium
+        }`}
     >
       {priority}
     </span>
@@ -156,8 +154,8 @@ export function RadialScoreGauge(props: {
             {pct >= 75
               ? "Target Range"
               : pct >= 50
-              ? "Moderate Alignment"
-              : "Action Required"}
+                ? "Moderate Alignment"
+                : "Action Required"}
           </span>
         </div>
       </div>

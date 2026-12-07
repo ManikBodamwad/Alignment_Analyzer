@@ -34,9 +34,14 @@ from backend.security import (
     log_audit_event,
     require_write_access,
 )
+from backend.services.accuracy_evaluator import build_demo_flow_and_accuracy_audit
 from backend.services.analysis_engine import run_full_diagnostic_analysis
 from backend.services.llm_provider import generate_ai_executive_synthesis
 from backend.services.prompts import PROMPT_REGISTRY
+from backend.services.salience_weighting import (
+    apply_theory_weights,
+    get_scoring_methodology_report,
+)
 from backend.services.scoring_engine import (
     map_classification_to_score,
     recalculate_assessment_scores,
@@ -520,4 +525,123 @@ def run_analysis_stage_endpoint(
 ):
     require_write_access(user)
     return run_full_diagnostic_analysis(db, assessment_id)
+
+
+@router.get("/{assessment_id}/scoring-methodology", response_model=Dict[str, Any])
+def get_scoring_methodology_endpoint(
+    assessment_id: int, db: Session = Depends(get_db)
+):
+    """
+    Return the theory-grounded (Mitchell, Agle & Wood Salience + Double Materiality)
+    default weighting breakdown, empirical documentary drivers, active weights, and score math.
+    """
+    try:
+        return get_scoring_methodology_report(db, assessment_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.put(
+    "/{assessment_id}/scoring-methodology/coefficients",
+    response_model=Dict[str, Any],
+)
+def update_scoring_methodology_coefficients(
+    assessment_id: int,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    user: UserContext = Depends(get_current_user),
+):
+    """
+    Update Mitchell-Agle-Wood salience attribute weights (alpha_power, alpha_legitimacy,
+    alpha_urgency) and/or individual stakeholder P/L/U attributes, recalculate all
+    alignment scores, and record an audit event.
+    """
+    require_write_access(user)
+    alpha_power = payload.get("alpha_power")
+    alpha_legitimacy = payload.get("alpha_legitimacy")
+    alpha_urgency = payload.get("alpha_urgency")
+    custom_attributes = payload.get("custom_attributes")
+    preserve_manual = bool(payload.get("preserve_manual_overrides", True))
+
+    try:
+        res = apply_theory_weights(
+            db=db,
+            assessment_period_id=assessment_id,
+            preserve_manual_overrides=preserve_manual,
+            alpha_power=float(alpha_power) if alpha_power is not None else None,
+            alpha_legitimacy=float(alpha_legitimacy) if alpha_legitimacy is not None else None,
+            alpha_urgency=float(alpha_urgency) if alpha_urgency is not None else None,
+            custom_attributes=custom_attributes if isinstance(custom_attributes, dict) else None,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    log_audit_event(
+        db=db,
+        action_type="UPDATE_SCORING_METHODOLOGY",
+        entity_type="ScoringConfiguration",
+        actor=payload.get("actor") or user.username,
+        role=user.role,
+        assessment_period_id=assessment_id,
+        entity_id=assessment_id,
+        after_state={
+            "coefficients": res["methodology"]["coefficients"],
+            "recalculated_scores": res["recalculated_scores"],
+        },
+        justification=payload.get("justification") or "Updated salience weighting coefficients",
+    )
+    return res["methodology"]
+
+
+@router.post(
+    "/{assessment_id}/scoring-methodology/reset-defaults",
+    response_model=Dict[str, Any],
+)
+def reset_weights_to_theory_defaults(
+    assessment_id: int,
+    payload: Optional[Dict[str, Any]] = Body(default=None),
+    db: Session = Depends(get_db),
+    user: UserContext = Depends(get_current_user),
+):
+    """
+    Reset one stakeholder (if stakeholder_id provided) or all stakeholders and requirements
+    back to their post-document theory-grounded defaults and recalculate scores.
+    """
+    require_write_access(user)
+    body = payload or {}
+    sh_id = body.get("stakeholder_id")
+    res = apply_theory_weights(
+        db=db,
+        assessment_period_id=assessment_id,
+        preserve_manual_overrides=False,
+        reset_stakeholder_id=int(sh_id) if sh_id is not None else None,
+    )
+    log_audit_event(
+        db=db,
+        action_type="RESET_WEIGHTS_TO_THEORY_DEFAULTS",
+        entity_type="ScoringConfiguration",
+        actor=body.get("actor") or user.username,
+        role=user.role,
+        assessment_period_id=assessment_id,
+        entity_id=int(sh_id) if sh_id is not None else assessment_id,
+        after_state={"recalculated_scores": res["recalculated_scores"]},
+        justification=body.get("justification")
+        or "Reset stakeholder/requirement weights to theory-grounded documentary defaults",
+    )
+    return res["methodology"]
+
+
+@router.get("/{assessment_id}/demo-audit", response_model=Dict[str, Any])
+def get_demo_flow_and_accuracy_audit(
+    assessment_id: int, db: Session = Depends(get_db)
+):
+    """
+    Execute live 6-Stage Pipeline Trace + Active Period Provenance/Math Audit +
+    10-Case Gold-Standard Accuracy Benchmark Suite for classroom presentation demos.
+    """
+    try:
+        return build_demo_flow_and_accuracy_audit(db, assessment_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
 

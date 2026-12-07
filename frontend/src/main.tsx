@@ -2,14 +2,17 @@ import { api, getAuthContext } from "./api";
 import { ComparisonView } from "./components/ComparisonView";
 import { ConflictsView } from "./components/ConflictsView";
 import { DashboardView } from "./components/DashboardView";
+import { DemoStudioView } from "./components/DemoStudioView";
 import { DocumentsView } from "./components/DocumentsView";
 import {
+  AwardIcon,
   BoltIcon,
   BrandLogo,
   CockpitIcon,
   DocumentIcon,
   LightbulbIcon,
   MatrixIcon,
+  PlayIcon,
   ReportIcon,
   SearchIcon,
   SettingsIcon,
@@ -50,6 +53,12 @@ interface NavSection {
 }
 
 const NAV_SECTIONS: NavSection[] = [
+  {
+    title: "PRESENTATION & SCORING",
+    items: [
+      { id: "demo", stepNumber: "00", label: "Class Demo & Scoring", shortLabel: "Demo", icon: AwardIcon },
+    ],
+  },
   {
     title: "DIAGNOSTIC WORKFLOW",
     items: [
@@ -206,7 +215,7 @@ function App() {
     if (!newCompName) return;
     const prios = newCompPriorities
       .split(",")
-      .map((s) => s.strip ? s.strip() : s.trim())
+      .map((s) => s.trim())
       .filter((s) => s.length > 0);
     const comp = await api.createCompany({
       name: newCompName,
@@ -324,22 +333,20 @@ function App() {
                     <button
                       key={item.id}
                       onClick={() => setActiveTab(item.id)}
-                      className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between transition-all duration-200 card-hover ${
-                        active
+                      className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium flex items-center justify-between transition-all duration-200 card-hover ${active
                           ? "bg-[#0071e3] text-white font-semibold shadow-sm shadow-[#0071e3]/30"
                           : "text-[#515154] hover:bg-black/5 hover:text-[#1d1d1f]"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-2.5 truncate">
                         <IconComp className={`w-4 h-4 shrink-0 ${active ? "text-white" : "text-[#86868b]"}`} />
                         <span className="truncate">{item.label}</span>
                       </div>
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full font-mono shrink-0 ml-1.5 ${
-                          active
+                        className={`text-[10px] px-2 py-0.5 rounded-full font-mono shrink-0 ml-1.5 ${active
                             ? "bg-white/20 text-white font-bold"
                             : "bg-black/5 text-[#86868b]"
-                        }`}
+                          }`}
                       >
                         {item.stepNumber}
                       </span>
@@ -393,11 +400,10 @@ function App() {
                   <button
                     key={c.id}
                     onClick={() => handleSelectCompany(c.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 ${
-                      isSel
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 ${isSel
                         ? "bg-white text-[#1d1d1f] shadow-sm font-bold"
                         : "text-[#86868b] hover:text-[#1d1d1f]"
-                    }`}
+                      }`}
                   >
                     <span>{c.ticker || c.name.slice(0, 4)}</span>
                     <span className={`text-[10px] ${isSel ? "text-[#0071e3]" : "text-[#a1a1a6]"}`}>
@@ -410,6 +416,13 @@ function App() {
 
             {/* Apple Pill Action Buttons */}
             <div className="flex items-center gap-2.5">
+              <button
+                onClick={() => setActiveTab("demo")}
+                className="apple-btn-secondary"
+              >
+                <PlayIcon className="w-3.5 h-3.5 text-[#0071e3]" />
+                <span>Class Demo</span>
+              </button>
               <button
                 onClick={handleRunAnalysis}
                 disabled={isAnalyzing}
@@ -440,6 +453,18 @@ function App() {
 
         {/* Main View Container */}
         <main className="p-6 flex-1 overflow-y-auto max-w-7xl w-full mx-auto animate-fade-in">
+          {activeTab === "demo" ? (
+            <DemoStudioView
+              companyId={selectedCompanyId}
+              assessmentPeriodId={selectedPeriodId}
+              onRefresh={async () => {
+                await loadInitialLists();
+                await loadPeriodData(selectedPeriodId);
+              }}
+              onNavigate={setActiveTab}
+            />
+          ) : null}
+
           {activeTab === "dashboard" ? (
             <DashboardView
               summary={summary}
@@ -463,6 +488,7 @@ function App() {
 
           {activeTab === "stakeholders" ? (
             <StakeholdersView
+              assessmentPeriodId={selectedPeriodId}
               stakeholders={stakeholders}
               onRefresh={async () => {
                 await loadInitialLists();
