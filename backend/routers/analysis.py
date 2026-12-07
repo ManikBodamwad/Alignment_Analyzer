@@ -34,9 +34,12 @@ from backend.security import (
     log_audit_event,
     require_write_access,
 )
-from backend.services.accuracy_evaluator import build_demo_flow_and_accuracy_audit
+from backend.services.accuracy_evaluator import (
+    build_demo_flow_and_accuracy_audit,
+    compute_cohens_kappa,
+)
 from backend.services.analysis_engine import run_full_diagnostic_analysis
-from backend.services.llm_provider import generate_ai_executive_synthesis
+from backend.services.llm_provider import generate_ai_executive_synthesis, get_ai_use_logs
 from backend.services.prompts import PROMPT_REGISTRY
 from backend.services.salience_weighting import (
     apply_theory_weights,
@@ -45,6 +48,12 @@ from backend.services.salience_weighting import (
 from backend.services.scoring_engine import (
     map_classification_to_score,
     recalculate_assessment_scores,
+)
+from backend.services.theory_engine import (
+    get_v23_rubric_and_confidence_report,
+    reset_rubric_to_v23_defaults,
+    update_human_gate_signoff,
+    update_stakeholder_rubric_tuple,
 )
 
 router = APIRouter(prefix="/api/analysis", tags=["Analysis & Diagnostics"])
@@ -643,5 +652,117 @@ def get_demo_flow_and_accuracy_audit(
         return build_demo_flow_and_accuracy_audit(db, assessment_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.get("/{assessment_id}/v23-rubric", response_model=Dict[str, Any])
+def get_v23_rubric_endpoint(assessment_id: int, db: Session = Depends(get_db)):
+    """Return Layer 0 (C,P,U) rubric, 20-item catalog, Confidence Matrix, H1-H5 gates & V6 sensitivity."""
+    try:
+        return get_v23_rubric_and_confidence_report(db, assessment_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.put("/{assessment_id}/v23-rubric/stakeholder/{stakeholder_id}", response_model=Dict[str, Any])
+def update_v23_rubric_endpoint(
+    assessment_id: int,
+    stakeholder_id: int,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    user: UserContext = Depends(get_current_user),
+):
+    """Update a stakeholder's ordinal (C, P, U) ratings in {1, 2, 3} -> W(s) = (C+P+U)/9."""
+    require_write_access(user)
+    try:
+        c_val = int(payload.get("c", 2))
+        p_val = int(payload.get("p", 2))
+        u_val = int(payload.get("u", 2))
+        return update_stakeholder_rubric_tuple(
+            db=db,
+            assessment_period_id=assessment_id,
+            stakeholder_id=stakeholder_id,
+            c=c_val,
+            p=p_val,
+            u=u_val,
+            justification=payload.get("justification"),
+            actor=payload.get("actor") or user.username,
+            role=user.role,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/{assessment_id}/v23-rubric/reset", response_model=Dict[str, Any])
+def reset_v23_rubric_endpoint(
+    assessment_id: int,
+    payload: Optional[Dict[str, Any]] = Body(default=None),
+    db: Session = Depends(get_db),
+    user: UserContext = Depends(get_current_user),
+):
+    """Reset stakeholder (C, P, U) rubric weights to v2.3.0 defaults."""
+    require_write_access(user)
+    sh_id = (payload or {}).get("stakeholder_id")
+    return reset_rubric_to_v23_defaults(
+        db=db,
+        assessment_period_id=assessment_id,
+        actor=(payload or {}).get("actor") or user.username,
+        role=user.role,
+        stakeholder_id=int(sh_id) if sh_id is not None else None,
+    )
+
+
+@router.put("/{assessment_id}/human-gates/{gate_id}", response_model=Dict[str, Any])
+def update_human_gate_endpoint(
+    assessment_id: int,
+    gate_id: str,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    user: UserContext = Depends(get_current_user),
+):
+    """Approve or add review notes to Human-in-the-Loop checkpoint H1-H5."""
+    require_write_access(user)
+    return update_human_gate_signoff(
+        db=db,
+        assessment_period_id=assessment_id,
+        gate_id=gate_id,
+        approved=bool(payload.get("approved", True)),
+        notes=str(payload.get("notes", "")),
+        actor=payload.get("actor") or user.username,
+        role=user.role,
+    )
+
+
+@router.post("/{assessment_id}/cohens-kappa", response_model=Dict[str, Any])
+def compute_cohens_kappa_endpoint(
+    assessment_id: int,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+):
+    """Compute V2 Two-Coder Cohen's Kappa from human coder ratings vs. AI classifications."""
+    ratings: Dict[str, str] = payload.get("human_classifications") or {}
+    assessments = (
+        db.query(AlignmentAssessment)
+        .filter(AlignmentAssessment.assessment_period_id == assessment_id)
+        .order_by(AlignmentAssessment.id.asc())
+        .all()
+    )
+    human_list: List[str] = []
+    ai_list: List[str] = []
+    for a in assessments:
+        h_cls = ratings.get(str(a.id)) or ratings.get(str(a.expectation_id))
+        if h_cls:
+            human_list.append(h_cls)
+            ai_list.append(a.classification)
+    if not human_list:
+        human_list = [a.classification for a in assessments]
+        ai_list = [a.classification for a in assessments]
+    return compute_cohens_kappa(human_list, ai_list)
+
+
+@router.get("/ai-use-log", response_model=List[Dict[str, Any]])
+def list_ai_use_logs(limit: int = Query(default=60, ge=1, le=200)):
+    """Return auditable AI Use Log across Groq / LLM calls for academic reporting."""
+    return get_ai_use_logs(limit=limit)
+
 
 

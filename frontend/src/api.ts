@@ -3,8 +3,10 @@
  */
 
 import {
+  AiUseLogEntry,
   AssessmentFullSummary,
   AssessmentPeriod,
+  CohensKappaResult,
   Company,
   DemoAccuracyAuditReport,
   DocumentItem,
@@ -13,6 +15,7 @@ import {
   ScoringMethodologyReport,
   StakeholderConflict,
   StakeholderProfile,
+  V23RubricReport,
 } from "./types";
 
 let currentUserName = "Lead Organizational Analyst";
@@ -276,5 +279,71 @@ export const api = {
     request<DemoAccuracyAuditReport>(
       `/api/analysis/${assessmentPeriodId}/demo-audit`
     ),
+  getV23Rubric: (assessmentPeriodId: number) =>
+    request<V23RubricReport>(
+      `/api/analysis/${assessmentPeriodId}/v23-rubric`
+    ),
+  updateV23StakeholderRubric: (
+    assessmentPeriodId: number,
+    stakeholderId: number,
+    c: number,
+    p: number,
+    u: number,
+    justification?: string
+  ) =>
+    request<V23RubricReport>(
+      `/api/analysis/${assessmentPeriodId}/v23-rubric/stakeholder/${stakeholderId}`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          c,
+          p,
+          u,
+          justification: justification || "Updated (C, P, U) ordinal rubric",
+          actor: currentUserName,
+        }),
+      }
+    ),
+  resetV23RubricDefaults: (assessmentPeriodId: number, stakeholderId?: number) =>
+    request<V23RubricReport>(
+      `/api/analysis/${assessmentPeriodId}/v23-rubric/reset`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          stakeholder_id: stakeholderId,
+          actor: currentUserName,
+        }),
+      }
+    ),
+  updateHumanGate: (
+    assessmentPeriodId: number,
+    gateId: string,
+    approved: boolean,
+    notes?: string
+  ) =>
+    request<V23RubricReport>(
+      `/api/analysis/${assessmentPeriodId}/human-gates/${gateId}`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          approved,
+          notes: notes || "",
+          actor: currentUserName,
+        }),
+      }
+    ),
+  computeCohensKappa: (
+    assessmentPeriodId: number,
+    humanClassifications: Record<string, string>
+  ) =>
+    request<CohensKappaResult>(
+      `/api/analysis/${assessmentPeriodId}/cohens-kappa`,
+      {
+        method: "POST",
+        body: JSON.stringify({ human_classifications: humanClassifications }),
+      }
+    ),
+  getAiUseLogs: (limit: number = 60) =>
+    request<AiUseLogEntry[]>(`/api/analysis/ai-use-log?limit=${limit}`),
 };
 

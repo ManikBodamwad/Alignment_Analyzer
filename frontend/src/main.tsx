@@ -1,12 +1,7 @@
 import { api, getAuthContext } from "./api";
-import { ComparisonView } from "./components/ComparisonView";
-import { ConflictsView } from "./components/ConflictsView";
 import { DashboardView } from "./components/DashboardView";
-import { DemoStudioView } from "./components/DemoStudioView";
 import { DocumentsView } from "./components/DocumentsView";
 import {
-  AwardIcon,
-  BoltIcon,
   BrandLogo,
   CockpitIcon,
   DocumentIcon,
@@ -14,19 +9,13 @@ import {
   MatrixIcon,
   PlayIcon,
   ReportIcon,
-  SearchIcon,
-  SettingsIcon,
   SparklesIcon,
-  StructureIcon,
-  TrendIcon,
   UsersIcon,
 } from "./components/icons";
 import { MatrixView } from "./components/MatrixView";
-import { RecommendationsView } from "./components/RecommendationsView";
-import { ReportView } from "./components/ReportView";
-import { SettingsView } from "./components/SettingsView";
-import { StakeholdersView } from "./components/StakeholdersView";
-import { StructureView } from "./components/StructureView";
+import { RubricCatalogView } from "./components/RubricCatalogView";
+import { TensionsActionsView } from "./components/TensionsActionsView";
+import { ValidationReportsView } from "./components/ValidationReportsView";
 import { Fragment, h, mountApp, useEffect, useState } from "./lib/react-lite";
 import {
   AssessmentFullSummary,
@@ -54,41 +43,20 @@ interface NavSection {
 
 const NAV_SECTIONS: NavSection[] = [
   {
-    title: "PRESENTATION & SCORING",
+    title: "ALIGN v2.3.0 WORKFLOW",
     items: [
-      { id: "demo", stepNumber: "00", label: "Class Demo & Scoring", shortLabel: "Demo", icon: AwardIcon },
-    ],
-  },
-  {
-    title: "DIAGNOSTIC WORKFLOW",
-    items: [
-      { id: "dashboard", stepNumber: "01", label: "Executive Dashboard", shortLabel: "Cockpit", icon: CockpitIcon },
-      { id: "documents", stepNumber: "02", label: "Research Library", shortLabel: "Filings", icon: DocumentIcon },
-      { id: "stakeholders", stepNumber: "03", label: "Stakeholder Profiles", shortLabel: "Profiles", icon: UsersIcon },
-      { id: "structure", stepNumber: "04", label: "Org Structure (7 Dims)", shortLabel: "Structure", icon: StructureIcon },
-      { id: "matrix", stepNumber: "05", label: "Alignment Matrix", shortLabel: "Matrix", icon: MatrixIcon },
-    ],
-  },
-  {
-    title: "DEEP ANALYSIS",
-    items: [
-      { id: "conflicts", stepNumber: "06", label: "Conflict Matrix", shortLabel: "Conflicts", icon: BoltIcon },
-      { id: "recommendations", stepNumber: "07", label: "Recommendations", shortLabel: "Actions", icon: LightbulbIcon },
-      { id: "evidence", stepNumber: "08", label: "Evidence Repository", shortLabel: "Citations", icon: SearchIcon },
-    ],
-  },
-  {
-    title: "GOVERNANCE & REPORTS",
-    items: [
-      { id: "comparison", stepNumber: "09", label: "Historical Trends", shortLabel: "Trends", icon: TrendIcon },
-      { id: "report", stepNumber: "10", label: "Diagnostic Report", shortLabel: "Report", icon: ReportIcon },
-      { id: "settings", stepNumber: "11", label: "Audit & Settings", shortLabel: "Audit", icon: SettingsIcon },
+      { id: "overview", stepNumber: "01", label: "Executive Overview (H1–H5)", shortLabel: "Overview", icon: CockpitIcon },
+      { id: "rubric", stepNumber: "02", label: "Theory & Rubric (Layer 0)", shortLabel: "Rubric", icon: UsersIcon },
+      { id: "documents", stepNumber: "03", label: "Filings & RAG (Layer A)", shortLabel: "Filings", icon: DocumentIcon },
+      { id: "matrix", stepNumber: "04", label: "Alignment & Confidence (H3)", shortLabel: "Matrix", icon: MatrixIcon },
+      { id: "actions", stepNumber: "05", label: "Tensions & Actions (H4–H5)", shortLabel: "Actions", icon: LightbulbIcon },
+      { id: "validation", stepNumber: "06", label: "Validation & Reports (V1–V6)", shortLabel: "Validation", icon: ReportIcon },
     ],
   },
 ];
 
 function App() {
-  const [activeTab, setActiveTab] = useState<string>("dashboard");
+  const [activeTab, setActiveTab] = useState<string>("overview");
   const [companies, setCompanies] = useState<Company[]>([]);
   const [allPeriods, setAllPeriods] = useState<AssessmentPeriod[]>([]);
   const [selectedCompanyId, setSelectedCompanyId] = useState<number>(1);
@@ -181,7 +149,10 @@ function App() {
     setSelectedCompanyId(compId);
     const compPeriods = allPeriods.filter((p) => p.company_id === compId);
     if (compPeriods.length > 0) {
-      setSelectedPeriodId(compPeriods[compPeriods.length - 1].id);
+      const preferred =
+        compPeriods.find((p) => p.title.includes("Official SEC Filings")) ||
+        compPeriods[compPeriods.length - 1];
+      setSelectedPeriodId(preferred.id);
     }
   };
 
@@ -259,7 +230,7 @@ function App() {
                 <div className="text-[11px] text-[#0071e3] font-medium flex items-center gap-1.5 mt-0.5">
                   <span className="truncate">Diagnostic Engine</span>
                   <span className="px-1.5 py-0.5 rounded-full bg-[#0071e3]/10 text-[#0071e3] text-[9px] font-bold shrink-0">
-                    v2.3
+                    v2.3.0
                   </span>
                 </div>
               </div>
@@ -380,9 +351,25 @@ function App() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             {/* Breadcrumb Path & Status */}
             <div className="flex items-center gap-3 text-xs">
-              <div className="flex items-center gap-1.5 px-3 py-1 bg-[#34c759]/10 border border-[#34c759]/25 rounded-full text-[#248a3d] font-semibold shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-[#34c759] shrink-0" />
-                <span className="font-mono text-[11px]">896 Chunks Verified</span>
+              <div
+                className={`flex items-center gap-1.5 px-3 py-1 border rounded-full font-semibold shadow-sm ${
+                  currentCompany?.ticker === "PINS" ||
+                  (currentPeriod?.title || "").toLowerCase().includes("representative")
+                    ? "bg-[#fff7e6] border-[#ffd580] text-[#b25e00]"
+                    : "bg-[#34c759]/10 border-[#34c759]/25 text-[#248a3d]"
+                }`}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    currentCompany?.ticker === "PINS" ||
+                    (currentPeriod?.title || "").toLowerCase().includes("representative")
+                      ? "bg-[#ff9500]"
+                      : "bg-[#34c759]"
+                  }`}
+                />
+                <span className="font-mono text-[11px]">
+                  {documents.length} Docs · {evidenceList.length} Citations
+                </span>
               </div>
               <span className="text-[#d2d2d7]">/</span>
               <span className="text-[#1d1d1f] font-bold tracking-tight">{currentCompany ? currentCompany.name : "Company"}</span>
@@ -396,18 +383,25 @@ function App() {
             <div className="flex items-center gap-1 bg-black/5 p-1 rounded-full border border-black/5">
               {companies.map((c) => {
                 const isSel = c.id === selectedCompanyId;
+                const isMock = c.ticker === "PINS" || c.name.toLowerCase().includes("pinterest");
                 return (
                   <button
                     key={c.id}
                     onClick={() => handleSelectCompany(c.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 ${isSel
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 ${isSel
                         ? "bg-white text-[#1d1d1f] shadow-sm font-bold"
                         : "text-[#86868b] hover:text-[#1d1d1f]"
                       }`}
                   >
                     <span>{c.ticker || c.name.slice(0, 4)}</span>
-                    <span className={`text-[10px] ${isSel ? "text-[#0071e3]" : "text-[#a1a1a6]"}`}>
-                      {c.name.split(" ")[0]}
+                    <span
+                      className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold uppercase ${
+                        isMock
+                          ? "bg-[#fff7e6] text-[#b25e00]"
+                          : "bg-[#eaf8ee] text-[#1d7334]"
+                      }`}
+                    >
+                      {isMock ? "Mock" : "Official"}
                     </span>
                   </button>
                 );
@@ -417,11 +411,11 @@ function App() {
             {/* Apple Pill Action Buttons */}
             <div className="flex items-center gap-2.5">
               <button
-                onClick={() => setActiveTab("demo")}
+                onClick={() => setActiveTab("validation")}
                 className="apple-btn-secondary"
               >
                 <PlayIcon className="w-3.5 h-3.5 text-[#0071e3]" />
-                <span>Class Demo</span>
+                <span>Class Demo &amp; V1–V6</span>
               </button>
               <button
                 onClick={handleRunAnalysis}
@@ -441,7 +435,7 @@ function App() {
                 )}
               </button>
               <button
-                onClick={() => setActiveTab("report")}
+                onClick={() => setActiveTab("validation")}
                 className="apple-btn-secondary"
               >
                 <ReportIcon className="w-4 h-4 text-[#0071e3]" />
@@ -453,25 +447,23 @@ function App() {
 
         {/* Main View Container */}
         <main className="p-6 flex-1 overflow-y-auto max-w-7xl w-full mx-auto animate-fade-in">
-          {activeTab === "demo" ? (
-            <DemoStudioView
-              companyId={selectedCompanyId}
-              assessmentPeriodId={selectedPeriodId}
-              onRefresh={async () => {
-                await loadInitialLists();
-                await loadPeriodData(selectedPeriodId);
-              }}
-              onNavigate={setActiveTab}
-            />
-          ) : null}
-
-          {activeTab === "dashboard" ? (
+          {activeTab === "overview" ? (
             <DashboardView
               summary={summary}
               stakeholders={stakeholders}
               onNavigate={setActiveTab}
               onRunAnalysis={handleRunAnalysis}
               isAnalyzing={isAnalyzing}
+            />
+          ) : null}
+
+          {activeTab === "rubric" ? (
+            <RubricCatalogView
+              assessmentPeriodId={selectedPeriodId}
+              onRefresh={async () => {
+                await loadInitialLists();
+                await loadPeriodData(selectedPeriodId);
+              }}
             />
           ) : null}
 
@@ -486,23 +478,10 @@ function App() {
             />
           ) : null}
 
-          {activeTab === "stakeholders" ? (
-            <StakeholdersView
-              assessmentPeriodId={selectedPeriodId}
-              stakeholders={stakeholders}
-              onRefresh={async () => {
-                await loadInitialLists();
-                await loadPeriodData(selectedPeriodId);
-              }}
-            />
-          ) : null}
-
-          {activeTab === "structure" ? (
-            <StructureView structureData={structureData} />
-          ) : null}
-
           {activeTab === "matrix" ? (
             <MatrixView
+              assessmentPeriodId={selectedPeriodId}
+              structureData={structureData}
               matrixData={matrixData}
               onRefresh={async () => {
                 await loadInitialLists();
@@ -511,48 +490,23 @@ function App() {
             />
           ) : null}
 
-          {activeTab === "conflicts" ? (
-            <ConflictsView
+          {activeTab === "actions" ? (
+            <TensionsActionsView
+              assessmentPeriodId={selectedPeriodId}
               conflicts={conflicts}
-              evidenceList={evidenceList}
-            />
-          ) : null}
-
-          {activeTab === "recommendations" ? (
-            <RecommendationsView
               recommendations={recommendations}
               evidenceList={evidenceList}
               onRefresh={() => loadPeriodData(selectedPeriodId)}
             />
           ) : null}
 
-          {activeTab === "evidence" ? (
-            <ReportView
+          {activeTab === "validation" ? (
+            <ValidationReportsView
+              companyId={selectedCompanyId}
               assessmentPeriodId={selectedPeriodId}
-              evidenceList={evidenceList}
-              mode="evidence"
-            />
-          ) : null}
-
-          {activeTab === "comparison" ? (
-            <ComparisonView
               companies={companies}
               allPeriods={allPeriods}
-              currentPeriodId={selectedPeriodId}
-            />
-          ) : null}
-
-          {activeTab === "report" ? (
-            <ReportView
-              assessmentPeriodId={selectedPeriodId}
               evidenceList={evidenceList}
-              mode="report"
-            />
-          ) : null}
-
-          {activeTab === "settings" ? (
-            <SettingsView
-              assessmentPeriodId={selectedPeriodId}
               onAuthChange={() => setAuthTick((t) => t + 1)}
             />
           ) : null}

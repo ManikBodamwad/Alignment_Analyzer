@@ -1,9 +1,14 @@
 import { api } from "../api";
-import { Fragment, h, useState } from "../lib/react-lite";
-import { AssessmentFullSummary, StakeholderProfile } from "../types";
+import { Fragment, h, useEffect, useState } from "../lib/react-lite";
+import {
+  AssessmentFullSummary,
+  StakeholderProfile,
+  V23RubricReport,
+} from "../types";
 import { classificationBadge, RadialScoreGauge } from "./badges";
 import { EvidenceToInsightFlow } from "./EvidenceToInsightFlow";
 import {
+  AlertCircleIcon,
   ArrowRightIcon,
   BrandLogo,
   CheckCircleIcon,
@@ -34,6 +39,24 @@ export function DashboardView(props: {
   const [aiResult, setAiResult] = useState<any | null>(null);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [v23Meta, setV23Meta] = useState<V23RubricReport | null>(null);
+
+  useEffect(() => {
+    if (summary?.assessment?.id) {
+      api.getV23Rubric(summary.assessment.id).then(setV23Meta).catch(() => {});
+    }
+  }, [summary?.assessment?.id, summary?.assessment?.last_analyzed_at]);
+
+  const handleToggleGate = async (gateId: string, currentApproved: boolean) => {
+    if (!summary?.assessment?.id) return;
+    const updated = await api.updateHumanGate(
+      summary.assessment.id,
+      gateId,
+      !currentApproved,
+      !currentApproved ? "Approved during executive review" : "Re-opened for review"
+    );
+    setV23Meta(updated);
+  };
 
   if (!summary || !summary.assessment) {
     return (
@@ -83,6 +106,46 @@ export function DashboardView(props: {
 
   return (
     <div className="space-y-6">
+      {/* Provenance Advisory Banner (Explicit Mock Data vs Official SEC Filings Indicator) */}
+      {v23Meta ? (
+        <div
+          className={`apple-card p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs stagger-1 ${
+            v23Meta.provenance.is_mock_data
+              ? "bg-[#fff7e6] border-[#ffd580]"
+              : "bg-[#eaf8ee] border-[#a3e4b7]"
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            {v23Meta.provenance.is_mock_data ? (
+              <AlertCircleIcon className="w-4 h-4 text-[#b25e00] shrink-0" />
+            ) : (
+              <CheckCircleIcon className="w-4 h-4 text-[#1d7334] shrink-0" />
+            )}
+            <div>
+              <strong
+                className={
+                  v23Meta.provenance.is_mock_data ? "text-[#b25e00]" : "text-[#1d7334]"
+                }
+              >
+                {v23Meta.provenance.is_mock_data
+                  ? "MOCK / REPRESENTATIVE SAMPLE DATA BENCHMARK: "
+                  : "VERIFIED OFFICIAL SEC FILINGS & POLICIES: "}
+              </strong>
+              <span className="text-[#1d1d1f]">{v23Meta.provenance.provenance_detail}</span>
+            </div>
+          </div>
+          <span
+            className={`px-3 py-1 rounded-full font-mono font-bold text-[11px] shrink-0 border ${
+              v23Meta.provenance.is_mock_data
+                ? "bg-white text-[#b25e00] border-[#ffd580]"
+                : "bg-white text-[#1d7334] border-[#a3e4b7]"
+            }`}
+          >
+            {v23Meta.catalog_version} · {v23Meta.requirement_catalog.length} Reqs
+          </span>
+        </div>
+      ) : null}
+
       {/* Top Executive Header Card (Apple Style Showcase) */}
       <div className="apple-card p-7 text-[#1d1d1f] relative overflow-hidden stagger-1">
         <div className="absolute -right-8 -top-8 opacity-[0.06] pointer-events-none">
@@ -157,100 +220,139 @@ export function DashboardView(props: {
         </div>
       </div>
 
-      {/* 5-Step Diagnostic Workflow Journey (Apple Clean Cards) */}
-      <div className="apple-card p-6 stagger-2">
-        <div className="flex items-center justify-between mb-4">
+      {/* H1-H5 Human-in-the-Loop Checkpoints & Streamlined Diagnostic Layers */}
+      <div className="apple-card p-6 stagger-2 space-y-5">
+        {v23Meta ? (
+          <div className="pb-4 border-b border-black/8">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#0071e3]">
+                H1–H5 Human-in-the-Loop Governance Checkpoints (Click to Sign Off)
+              </div>
+              <span className="text-[11px] text-[#86868b] font-mono">
+                {v23Meta.human_gates.filter((g) => g.approved).length} / {v23Meta.human_gates.length} Approved
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              {v23Meta.human_gates.map((gate) => (
+                <button
+                  key={gate.gate_id}
+                  onClick={() => handleToggleGate(gate.gate_id, gate.approved)}
+                  className={`text-left p-3 rounded-2xl border transition ${
+                    gate.approved
+                      ? "bg-[#eaf8ee] border-[#a3e4b7]"
+                      : "bg-[#f5f5f7] border-black/8 hover:bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[11px] font-bold">
+                    <span className={gate.approved ? "text-[#1d7334]" : "text-[#0071e3]"}>
+                      {gate.gate_id}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] ${
+                        gate.approved
+                          ? "bg-[#34c759] text-white"
+                          : "bg-white text-[#86868b] border border-black/10"
+                      }`}
+                    >
+                      {gate.approved ? "Signed" : "Pending"}
+                    </span>
+                  </div>
+                  <div className="text-xs font-bold text-[#1d1d1f] mt-1 leading-snug">
+                    {gate.title.replace(`${gate.gate_id}: `, "")}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="flex items-center justify-between mb-2">
           <div className="text-xs font-bold uppercase tracking-wider text-[#86868b]">
-            Diagnostic Workflow
+            Streamlined v2.3.0 Diagnostic Layers
           </div>
           <span className="text-xs text-[#0071e3] font-mono font-semibold">
-            5-Stage Pipeline
+            Layer 0 · A · B · C
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {/* Step 1 */}
           <div
             onClick={() => onNavigate("documents")}
             className="p-4 rounded-2xl bg-[#f5f5f7]/80 hover:bg-white border border-black/5 hover:border-[#0071e3]/30 cursor-pointer card-hover transition group shadow-sm"
           >
             <div className="flex items-center justify-between text-[11px] font-semibold text-[#86868b] mb-1">
-              <span>STEP 01</span>
+              <span>LAYER A · H2</span>
               <span className="text-[#248a3d] font-semibold">Ingested</span>
             </div>
             <div className="text-sm font-bold text-[#1d1d1f] group-hover:text-[#0071e3] transition">
-              Research Library
+              Filings &amp; RAG
             </div>
             <div className="text-xs text-[#86868b] mt-1">
-              {metrics.documents_processed} Filings • {metrics.evidence_records_count} Chunks
+              {metrics.documents_processed} Filings • {metrics.evidence_records_count} Citations
             </div>
           </div>
 
-          {/* Step 2 */}
           <div
-            onClick={() => onNavigate("stakeholders")}
+            onClick={() => onNavigate("rubric")}
             className="p-4 rounded-2xl bg-[#f5f5f7]/80 hover:bg-white border border-black/5 hover:border-[#0071e3]/30 cursor-pointer card-hover transition group shadow-sm"
           >
             <div className="flex items-center justify-between text-[11px] font-semibold text-[#86868b] mb-1">
-              <span>STEP 02</span>
-              <span className="text-[#248a3d] font-semibold">Mapped</span>
+              <span>LAYER 0 · H1</span>
+              <span className="text-[#248a3d] font-semibold">(C,P,U)/9</span>
             </div>
             <div className="text-sm font-bold text-[#1d1d1f] group-hover:text-[#0071e3] transition">
-              Stakeholders
+              Theory &amp; Rubric
             </div>
             <div className="text-xs text-[#86868b] mt-1">
-              {metrics.stakeholders_assessed} Groups (4 Int / 6 Ext)
+              {metrics.stakeholders_assessed} Stakeholders • 20 Catalog Reqs
             </div>
           </div>
 
-          {/* Step 3 */}
-          <div
-            onClick={() => onNavigate("structure")}
-            className="p-4 rounded-2xl bg-[#f5f5f7]/80 hover:bg-white border border-black/5 hover:border-[#0071e3]/30 cursor-pointer card-hover transition group shadow-sm"
-          >
-            <div className="flex items-center justify-between text-[11px] font-semibold text-[#86868b] mb-1">
-              <span>STEP 03</span>
-              <span className="text-[#248a3d] font-semibold">Extracted</span>
-            </div>
-            <div className="text-sm font-bold text-[#1d1d1f] group-hover:text-[#0071e3] transition">
-              Org Structure
-            </div>
-            <div className="text-xs text-[#86868b] mt-1">
-              7 Core Dimensions & Units
-            </div>
-          </div>
-
-          {/* Step 4 */}
           <div
             onClick={() => onNavigate("matrix")}
             className="p-4 rounded-2xl bg-[#0071e3]/5 hover:bg-white border border-[#0071e3]/20 hover:border-[#0071e3] cursor-pointer card-hover transition group shadow-sm"
           >
             <div className="flex items-center justify-between text-[11px] font-semibold text-[#0071e3] mb-1">
-              <span>STEP 04</span>
+              <span>LAYER B · H3</span>
               <span className="font-bold">{assessment.overall_alignment_score}% Score</span>
             </div>
             <div className="text-sm font-bold text-[#1d1d1f] group-hover:text-[#0071e3] transition">
-              Alignment Matrix
+              Alignment &amp; Confidence
             </div>
             <div className="text-xs text-[#86868b] mt-1">
-              {totalReq} Requirements Evaluated
+              {totalReq} Reqs • 7 Daft Dims
             </div>
           </div>
 
-          {/* Step 5 */}
           <div
-            onClick={() => onNavigate("recommendations")}
+            onClick={() => onNavigate("actions")}
             className="p-4 rounded-2xl bg-[#f5f5f7]/80 hover:bg-white border border-black/5 hover:border-[#ff9500]/40 cursor-pointer card-hover transition group shadow-sm"
           >
             <div className="flex items-center justify-between text-[11px] font-semibold text-[#86868b] mb-1">
-              <span>STEP 05</span>
-              <span className="text-[#c96500] font-bold">{metrics.recommendations_count} Actions</span>
+              <span>LAYER C · H4–H5</span>
+              <span className="text-[#c96500] font-bold">{metrics.recommendations_count} Options</span>
             </div>
             <div className="text-sm font-bold text-[#1d1d1f] group-hover:text-[#c96500] transition">
-              Action Plan
+              Tensions &amp; Reforms
             </div>
             <div className="text-xs text-[#86868b] mt-1">
-              {metrics.conflicts_count} Conflicts • Reforms
+              {metrics.conflicts_count} Conflicts • 2-Option Remedies
+            </div>
+          </div>
+
+          <div
+            onClick={() => onNavigate("validation")}
+            className="p-4 rounded-2xl bg-[#f5f5f7]/80 hover:bg-white border border-black/5 hover:border-[#0071e3]/30 cursor-pointer card-hover transition group shadow-sm"
+          >
+            <div className="flex items-center justify-between text-[11px] font-semibold text-[#86868b] mb-1">
+              <span>V1–V6 · DEMO</span>
+              <span className="text-[#0071e3] font-bold">Audit</span>
+            </div>
+            <div className="text-sm font-bold text-[#1d1d1f] group-hover:text-[#0071e3] transition">
+              Validation &amp; Reports
+            </div>
+            <div className="text-xs text-[#86868b] mt-1">
+              Cohen&rsquo;s kappa • Compare • AI Log
             </div>
           </div>
         </div>
@@ -299,7 +401,7 @@ export function DashboardView(props: {
               </strong>
             </span>
             <button
-              onClick={() => onNavigate("evidence")}
+              onClick={() => onNavigate("matrix")}
               className="text-[#0071e3] font-semibold hover:underline flex items-center gap-1"
             >
               <span>Inspect Citations</span>
@@ -329,7 +431,7 @@ export function DashboardView(props: {
               <strong className="text-[#1d1d1f]">{metrics.recommendations_count}</strong>
             </span>
             <button
-              onClick={() => onNavigate("recommendations")}
+              onClick={() => onNavigate("actions")}
               className="text-[#0071e3] font-semibold hover:underline flex items-center gap-1"
             >
               <span>View Actions</span>
@@ -439,7 +541,7 @@ export function DashboardView(props: {
             </p>
           </div>
           <button
-            onClick={() => onNavigate("recommendations")}
+            onClick={() => onNavigate("actions")}
             className="text-xs text-[#0071e3] font-semibold hover:underline inline-flex items-center gap-1 shrink-0"
           >
             <span>View All {metrics.recommendations_count} Recommended Actions</span>
@@ -667,7 +769,7 @@ export function DashboardView(props: {
               </p>
             </div>
             <button
-              onClick={() => onNavigate("stakeholders")}
+              onClick={() => onNavigate("rubric")}
               className="text-xs text-[#0071e3] font-semibold hover:underline inline-flex items-center gap-1 shrink-0"
             >
               <span>Adjust Weights</span>
@@ -728,7 +830,7 @@ export function DashboardView(props: {
                 </p>
               </div>
               <button
-                onClick={() => onNavigate("structure")}
+                onClick={() => onNavigate("matrix")}
                 className="text-xs text-[#0071e3] font-semibold hover:underline inline-flex items-center gap-1 shrink-0"
               >
                 <span>Inspect Structure</span>

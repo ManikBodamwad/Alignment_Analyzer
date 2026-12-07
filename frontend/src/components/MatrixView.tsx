@@ -1,14 +1,17 @@
 import { api } from "../api";
-import { h, useState } from "../lib/react-lite";
-import { AlignmentMatrixCell } from "../types";
+import { h, useEffect, useState } from "../lib/react-lite";
+import { AlignmentMatrixCell, V23RequirementRow, V23RubricReport } from "../types";
 import { classificationBadge, evidenceClassBadge } from "./badges";
 import { MatrixIcon } from "./icons";
+import { StructureView } from "./StructureView";
 
 export function MatrixView(props: {
+  assessmentPeriodId?: number;
+  structureData?: any | null;
   matrixData: any | null;
   onRefresh: () => void;
 }) {
-  const { matrixData, onRefresh } = props;
+  const { assessmentPeriodId, structureData, matrixData, onRefresh } = props;
   const [selectedCell, setSelectedCell] = useState<AlignmentMatrixCell | null>(
     null
   );
@@ -16,6 +19,16 @@ export function MatrixView(props: {
   const [overrideJustification, setOverrideJustification] = useState<string>("");
   const [overrideMsg, setOverrideMsg] = useState<string | null>(null);
   const [savingOverride, setSavingOverride] = useState(false);
+  const [v23Report, setV23Report] = useState<V23RubricReport | null>(null);
+  const [viewMode, setViewMode] = useState<"matrix" | "structure">("matrix");
+
+  useEffect(() => {
+    if (!assessmentPeriodId) return;
+    api
+      .getV23Rubric(assessmentPeriodId)
+      .then((res) => setV23Report(res))
+      .catch(() => setV23Report(null));
+  }, [assessmentPeriodId, matrixData]);
 
   if (!matrixData) {
     return (
@@ -80,25 +93,64 @@ export function MatrixView(props: {
     return "bg-[#f5f5f7] border-[#d1d1d6] text-[#636366] hover:bg-[#e5e5ea]";
   };
 
+  const reqByExpectationId: Record<number, V23RequirementRow> = {};
+  (v23Report?.requirement_catalog || []).forEach((r) => {
+    reqByExpectationId[r.expectation_id] = r;
+  });
+
+  const confidenceBadgeStyle = (tier?: string) => {
+    if (tier === "High") {
+      return "bg-[#eaf8ee] text-[#1d7334] border-[#a3e4b7]";
+    }
+    if (tier === "Medium") {
+      return "bg-[#fff7e6] text-[#b25e00] border-[#ffd580]";
+    }
+    return "bg-[#f2f2f7] text-[#636366] border-[#d1d1d6]";
+  };
+
   return (
     <div className="space-y-6 text-[#1d1d1f]">
       {/* Matrix Header */}
-      <div className="apple-card p-6 stagger-1 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="apple-card p-6 stagger-1 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
             <span className="w-8 h-8 rounded-xl bg-[#e8f2fe] border border-[#b3d7ff] text-[#0071e3] flex items-center justify-center shrink-0">
               <MatrixIcon className="w-4 h-4" />
             </span>
             <h2 className="text-lg font-bold text-[#1d1d1f] tracking-tight">
-              Interactive Stakeholder × Organizational Structure Alignment Matrix
+              Alignment Matrix, Confidence &amp; 7-Dimension Structure (H3)
             </h2>
           </div>
           <p className="text-xs text-[#86868b] mt-1">
-            Click any cell to inspect exact page citations, root causes, score formula calculation, and manual audit override controls.
+            Inspect every REQ-* cell, Confidence Matrix tier (High/Med/Low), two-model verification split, or switch to the 7 Daft Structure dimensions.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 text-[11px] shrink-0">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] shrink-0">
+          {structureData !== undefined ? (
+            <div className="inline-flex rounded-full bg-[#f5f5f7] p-1 border border-black/10 mr-2">
+              <button
+                onClick={() => setViewMode("matrix")}
+                className={`px-3 py-1 rounded-full font-semibold transition ${
+                  viewMode === "matrix"
+                    ? "bg-[#0071e3] text-white shadow-sm"
+                    : "text-[#515154] hover:text-[#1d1d1f]"
+                }`}
+              >
+                Alignment Matrix
+              </button>
+              <button
+                onClick={() => setViewMode("structure")}
+                className={`px-3 py-1 rounded-full font-semibold transition ${
+                  viewMode === "structure"
+                    ? "bg-[#0071e3] text-white shadow-sm"
+                    : "text-[#515154] hover:text-[#1d1d1f]"
+                }`}
+              >
+                7-Dim Structure
+              </button>
+            </div>
+          ) : null}
           <span className="px-3 py-1 rounded-full bg-[#eaf8ee] text-[#1d7334] font-bold border border-[#a3e4b7]">
             Strong (4.0)
           </span>
@@ -114,6 +166,43 @@ export function MatrixView(props: {
         </div>
       </div>
 
+      {/* Two-Model Disagreement Banner (v2.3.0) */}
+      {viewMode === "matrix" &&
+      v23Report &&
+      v23Report.two_model_disagreements &&
+      v23Report.two_model_disagreements.length > 0 ? (
+        <div className="apple-card p-4 bg-[#fff9eb] border border-[#ffd580] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#b25e00]">
+              Two-Model Verification Flagged {v23Report.two_model_disagreements.length} Disagreement(s)
+            </div>
+            <p className="text-xs text-[#515154] mt-0.5">
+              Primary (`openai/gpt-oss-120b`) and secondary (`openai/gpt-oss-20b`) verification coders differed on these items — click a tag to audit &amp; sign off H3:
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {v23Report.two_model_disagreements.map((d) => {
+              const targetCell = assessments.find(
+                (a) => a.expectation_id === d.expectation_id
+              );
+              return (
+                <button
+                  key={d.req_id}
+                  onClick={() => targetCell && handleSelectCell(targetCell)}
+                  className="px-2.5 py-1 rounded-full bg-white border border-[#ffb340] text-[#b25e00] hover:bg-[#fff2d6] text-[11px] font-mono font-bold transition"
+                >
+                  {d.req_id}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {viewMode === "structure" ? (
+        <StructureView structureData={structureData ?? null} />
+      ) : (
+      <div className="space-y-6">
       {/* Interactive Grid Table */}
       <div className="apple-card overflow-x-auto stagger-2">
         <table className="w-full text-left border-collapse text-xs">
@@ -180,6 +269,10 @@ export function MatrixView(props: {
                             {matchingCells.map((cell) => {
                               const isAct =
                                 activeCell && activeCell.id === cell.id;
+                              const v23Req = reqByExpectationId[cell.expectation_id];
+                              const hasSplit =
+                                v23Req?.two_model_disagreement &&
+                                v23Req.two_model_disagreement.agrees === false;
                               return (
                                 <button
                                   key={cell.id}
@@ -205,13 +298,30 @@ export function MatrixView(props: {
                                     </span>
                                   </div>
                                   <div className="text-[10px] truncate mt-0.5 opacity-90 font-medium">
+                                    {v23Req ? `${v23Req.req_id}: ` : ""}
                                     {cell.expectation_title}
                                   </div>
-                                  {cell.is_overridden ? (
-                                    <div className="text-[9px] font-extrabold uppercase text-[#0071e3] mt-0.5">
-                                      [Overridden]
-                                    </div>
-                                  ) : null}
+                                  <div className="flex flex-wrap items-center gap-1 mt-1">
+                                    {v23Req ? (
+                                      <span
+                                        className={`px-1.5 py-0.2 rounded border text-[9px] font-bold ${confidenceBadgeStyle(
+                                          v23Req.confidence_tier
+                                        )}`}
+                                      >
+                                        {v23Req.confidence_tier} Conf
+                                      </span>
+                                    ) : null}
+                                    {hasSplit ? (
+                                      <span className="px-1.5 py-0.2 rounded border border-[#ffb340] bg-[#fff2d6] text-[#b25e00] text-[9px] font-bold">
+                                        Model Split
+                                      </span>
+                                    ) : null}
+                                    {cell.is_overridden ? (
+                                      <span className="text-[9px] font-extrabold uppercase text-[#0071e3]">
+                                        [Overridden]
+                                      </span>
+                                    ) : null}
+                                  </div>
                                 </button>
                               );
                             })}
@@ -265,6 +375,44 @@ export function MatrixView(props: {
           <div className="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left Column: AI Diagnostic Rationale & Root Causes */}
             <div className="lg:col-span-2 space-y-5">
+              {(() => {
+                const v23Active = reqByExpectationId[activeCell.expectation_id];
+                if (!v23Active) return null;
+                const split = v23Active.two_model_disagreement;
+                return (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-white border border-black/10 font-mono font-bold text-[#1d1d1f]">
+                        {v23Active.req_id}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full border font-bold ${confidenceBadgeStyle(
+                          v23Active.confidence_tier
+                        )}`}
+                      >
+                        Confidence: {v23Active.confidence_tier} ({v23Active.fact_share_pct}% FACT)
+                      </span>
+                    </div>
+                    {split && split.agrees === false ? (
+                      <div className="p-3.5 rounded-2xl bg-[#fff9eb] border border-[#ffb340] text-xs space-y-1">
+                        <div className="font-bold text-[#b25e00] text-[11px] uppercase tracking-wider">
+                          Two-Model Disagreement Alert
+                        </div>
+                        <div className="text-[#1d1d1f]">
+                          Primary (<span className="font-mono">{split.primary_model}</span>):{" "}
+                          <strong>{split.primary_classification}</strong> vs Secondary (
+                          <span className="font-mono">{split.secondary_model}</span>):{" "}
+                          <strong>{split.secondary_classification}</strong>
+                        </div>
+                        {split.reason ? (
+                          <div className="text-[#515154] text-[11px]">{split.reason}</div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })()}
+
               <div className="bg-[#f5f5f7] p-4 rounded-2xl border border-black/8 space-y-1.5">
                 <div className="text-[11px] font-bold text-[#0071e3] uppercase tracking-wider">
                   Diagnostic Rationale &amp; Evaluation
@@ -465,6 +613,8 @@ export function MatrixView(props: {
           </div>
         </div>
       ) : null}
+      </div>
+      )}
     </div>
   );
 }

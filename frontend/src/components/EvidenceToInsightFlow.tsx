@@ -67,7 +67,7 @@ export function EvidenceToInsightFlow(props: EvidenceToInsightFlowProps) {
       status: "live",
       metricLabel: "Verified Quotations",
       metricValue: `${props.evidenceCount ?? 0} Records`,
-      badge: "Groq Llama-3.3-70B",
+      badge: "Groq openai/gpt-oss-120b",
       description:
         "Classifies evidence into FACT, COMPANY_CLAIM, THIRD_PARTY_CLAIM, and INFERENCE via structured JSON prompt contracts.",
       auditRule:

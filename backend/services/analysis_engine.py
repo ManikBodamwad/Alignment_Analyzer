@@ -436,6 +436,37 @@ def ensure_baseline_framework(db: Session, period: AssessmentPeriod) -> None:
                     mapped_dimension_codes=exp_bp["dimensions"],
                 )
                 db.add(exp)
+        db.flush()
+
+    existing_exp_count = (
+        db.query(StakeholderExpectation)
+        .filter(StakeholderExpectation.assessment_period_id == period.id)
+        .count()
+    )
+    if existing_exp_count == 0:
+        sh_rows = (
+            db.query(Stakeholder)
+            .filter(Stakeholder.assessment_period_id == period.id)
+            .all()
+        )
+        sh_by_slug_map = {s.slug: s for s in sh_rows}
+        for bp in DEFAULT_STAKEHOLDER_BLUEPRINTS:
+            sh = sh_by_slug_map.get(bp["slug"])
+            if not sh:
+                continue
+            for exp_bp in bp["expectations"]:
+                db.add(
+                    StakeholderExpectation(
+                        stakeholder_id=sh.id,
+                        assessment_period_id=period.id,
+                        title=exp_bp["title"],
+                        description=exp_bp["description"],
+                        requirement_weight=exp_bp["weight"],
+                        priority_category="Core Requirement",
+                        is_discovered_from_docs=False,
+                        mapped_dimension_codes=exp_bp["dimensions"],
+                    )
+                )
 
     existing_dims = (
         db.query(OrganizationalDimension)
@@ -696,6 +727,16 @@ def run_full_diagnostic_analysis(
         raise ValueError(f"AssessmentPeriod {assessment_period_id} not found.")
 
     company = db.query(Company).filter(Company.id == period.company_id).first()
+
+    # Delegate to Theory-Locked v2.3.0 Catalog Pipeline if period uses canonical REQ-* catalog
+    existing_exps = (
+        db.query(StakeholderExpectation)
+        .filter(StakeholderExpectation.assessment_period_id == period.id)
+        .all()
+    )
+    if any(e.title.startswith("REQ-") for e in existing_exps):
+        return run_v23_catalog_diagnostic_analysis(db, assessment_period_id)
+
     ensure_baseline_framework(db, period)
 
     # Clear prior auto-generated evidence, non-overridden assessments, conflicts, units, recommendations
@@ -1835,3 +1876,514 @@ def _generate_recommendations(
         )
         db.add(rec)
     db.flush()
+
+
+def run_v23_catalog_diagnostic_analysis(
+    db: Session,
+    assessment_period_id: int,
+    use_two_model_check: bool = True,
+) -> Dict[str, Any]:
+    """
+    Execute the streamlined v2.3.0 Theory-Locked 20-Item Catalog Pipeline:
+    - Layer 0: Static 20-item catalog + (C, P, U) rubric weights (zero LLM-invented requirements)
+    - Layer A: Metadata-filtered 384-dim RAG passage retrieval
+    - Layer B: Batched Groq (openai/gpt-oss-120b) qualitative applicability + verbatim quote extraction
+               verified by hard substring provenance gate + secondary (openai/gpt-oss-20b) disagreement pass
+    - Layer C: Deterministic scoring (4/3/1/NULL), Claim <= 3.0 cap, Confidence Matrix, Two-Option Reforms
+    """
+    from backend.config import settings
+    from backend.models import ScoringConfiguration
+    from backend.services.llm_provider import SECONDARY_GROQ_MODEL
+    from backend.services.theory_engine import (
+        get_v23_rubric_and_confidence_report,
+        load_catalog,
+        seed_v23_catalog_for_period,
+    )
+
+    period = (
+        db.query(AssessmentPeriod)
+        .filter(AssessmentPeriod.id == assessment_period_id)
+        .first()
+    )
+    if not period:
+        raise ValueError(f"AssessmentPeriod {assessment_period_id} not found.")
+
+    ensure_baseline_framework(db, period)
+    seed_v23_catalog_for_period(db, period)
+    catalog = load_catalog()
+
+    # Clear prior auto-generated artifacts (preserve manual alignment overrides)
+    db.query(EvidenceRecord).filter(
+        EvidenceRecord.assessment_period_id == period.id
+    ).delete()
+    db.query(OrganizationalUnit).filter(
+        OrganizationalUnit.assessment_period_id == period.id
+    ).delete()
+    db.query(StakeholderConflict).filter(
+        StakeholderConflict.assessment_period_id == period.id
+    ).delete()
+    db.query(Recommendation).filter(
+        Recommendation.assessment_period_id == period.id
+    ).delete()
+    db.query(AlignmentAssessment).filter(
+        AlignmentAssessment.assessment_period_id == period.id,
+        AlignmentAssessment.is_overridden == False,  # noqa: E712
+    ).delete()
+    db.commit()
+
+    docs = (
+        db.query(Document)
+        .filter(
+            Document.assessment_period_id == period.id,
+            Document.is_archived == False,  # noqa: E712
+            Document.processing_status == "completed",
+        )
+        .all()
+    )
+    doc_map = {d.id: d for d in docs}
+    chunks = (
+        db.query(DocumentChunk)
+        .filter(DocumentChunk.assessment_period_id == period.id)
+        .all()
+    )
+    chunk_by_id = {c.id: c for c in chunks}
+
+    stakeholders = (
+        db.query(Stakeholder)
+        .filter(Stakeholder.assessment_period_id == period.id)
+        .all()
+    )
+    sh_by_id = {s.id: s for s in stakeholders}
+    sh_by_slug = {s.slug: s for s in stakeholders}
+
+    dimensions = (
+        db.query(OrganizationalDimension)
+        .filter(OrganizationalDimension.assessment_period_id == period.id)
+        .all()
+    )
+    dim_by_code = {d.dimension_code: d for d in dimensions}
+
+    all_period_exps = (
+        db.query(StakeholderExpectation)
+        .filter(StakeholderExpectation.assessment_period_id == period.id)
+        .order_by(StakeholderExpectation.id.asc())
+        .all()
+    )
+    expectations = [e for e in all_period_exps if e.title.startswith("REQ-")]
+    if not expectations:
+        expectations = all_period_exps
+    req_def_map = {r["req_id"]: r for r in catalog["requirements"]}
+    action_opts_by_dim = catalog.get("dimension_action_options", {})
+
+    if not chunks:
+        for exp in expectations:
+            primary_dim = (exp.mapped_dimension_codes or ["governance"])[0]
+            db.add(
+                AlignmentAssessment(
+                    assessment_period_id=period.id,
+                    stakeholder_id=exp.stakeholder_id,
+                    expectation_id=exp.id,
+                    organizational_dimension=primary_dim,
+                    mapped_mechanisms=[],
+                    classification="Insufficient Evidence",
+                    numeric_score=None,
+                    requirement_weight=exp.requirement_weight,
+                    rationale="Insufficient Evidence: No completed filings available for this period.",
+                    root_cause_diagnosis=["No processed filings uploaded for this assessment period."],
+                    evidence_ids=[],
+                    evidence_quality_score=0.0,
+                    is_overridden=False,
+                )
+            )
+        db.commit()
+        scores = recalculate_assessment_scores(db, period.id)
+        return {"status": "completed_no_documents", "scores": scores}
+
+    overridden_exp_ids = {
+        a.expectation_id
+        for a in db.query(AlignmentAssessment)
+        .filter(
+            AlignmentAssessment.assessment_period_id == period.id,
+            AlignmentAssessment.is_overridden == True,  # noqa: E712
+        )
+        .all()
+    }
+
+    # Retrieve candidate RAG passages for each canonical requirement
+    req_candidates: Dict[int, List[Tuple[DocumentChunk, float]]] = {}
+    for exp in expectations:
+        req_id = exp.title.split(":", 1)[0].strip()
+        rdef = req_def_map.get(req_id, {})
+        q_str = f"{rdef.get('query_terms', '')} {exp.title} {exp.description}"
+        hits = search_relevant_chunks(
+            db=db,
+            query=q_str,
+            company_id=period.company_id,
+            assessment_period_id=period.id,
+            top_k=3,
+        )
+        req_candidates[exp.id] = hits
+
+    # Batched Groq Qualitative Evaluation (4 requirements per call -> 5 calls for 20 reqs)
+    llm_eval_by_exp: Dict[int, Dict[str, Any]] = {}
+    batch_sys_prompt = (
+        "You are a qualitative organizational alignment coder for Prof. Kaushiva's OBHR framework (Daft, 2021). "
+        "For EACH requirement item in the JSON input, inspect ONLY the provided document chunks and output strict JSON:\n"
+        "{\"evaluations\": [{\"expectation_id\": int, \"applicability\": \"APPLICABLE\"|\"N/A\", "
+        "\"chunk_id\": int, \"verbatim_quote\": string (exact substring copied verbatim from that chunk's text, 40-260 chars, or empty if none), "
+        "\"evidence_classification\": \"FACT\"|\"COMPANY_CLAIM\"|\"THIRD_PARTY_CLAIM\"|\"INFERENCE\", "
+        "\"proposed_classification\": \"Strong Alignment\"|\"Partial Alignment\"|\"Potential Misalignment\"|\"Insufficient Evidence\"|\"Not Applicable\", "
+        "\"extracted_statement\": string, \"rationale\": string}]}\n"
+        "RULES: Never invent quotes or numbers. Copy verbatim_quote character-for-character from chunk text. "
+        "If chunks only have aspirational statements ('we strive', 'we believe'), classify as COMPANY_CLAIM and Partial Alignment. "
+        "If chunks show governance/safety gaps, dual-class entrenchment, or regulatory fines, classify as Potential Misalignment or Partial Alignment."
+    )
+
+    if settings.groq_api_key:
+        for i in range(0, len(expectations), 5):
+            batch_exps = expectations[i : i + 5]
+            batch_payload = []
+            for exp in batch_exps:
+                ch_list = [
+                    {
+                        "chunk_id": ch.id,
+                        "document": (doc_map.get(ch.document_id).title if doc_map.get(ch.document_id) else "Filing"),
+                        "page": ch.page_number,
+                        "text": ch.content[:360],
+                    }
+                    for ch, _sim in req_candidates.get(exp.id, [])[:2]
+                ]
+                batch_payload.append({
+                    "expectation_id": exp.id,
+                    "req_id": exp.title.split(":", 1)[0].strip(),
+                    "title": exp.title,
+                    "dimension": (exp.mapped_dimension_codes or ["governance"])[0],
+                    "criteria": exp.description,
+                    "candidate_chunks": ch_list,
+                })
+
+            res = call_external_llm_json(
+                prompt_key="v23_catalog_eval_batch",
+                user_payload=json.dumps({"items": batch_payload}),
+                schema_cls=None,
+                use_cache=True,
+                system_prompt_override=batch_sys_prompt,
+            )
+            if res and isinstance(res.get("evaluations"), list):
+                for ev_item in res["evaluations"]:
+                    eid = ev_item.get("expectation_id")
+                    if isinstance(eid, int):
+                        llm_eval_by_exp[eid] = ev_item
+
+    created_evidence: List[EvidenceRecord] = []
+    created_assessments: List[AlignmentAssessment] = []
+    ev_records_by_exp: Dict[int, List[EvidenceRecord]] = {}
+
+    for exp in expectations:
+        primary_dim = (exp.mapped_dimension_codes or ["governance"])[0]
+        sh = sh_by_id.get(exp.stakeholder_id)
+        sh_slug = sh.slug if sh else "users"
+        llm_item = llm_eval_by_exp.get(exp.id)
+        candidates = req_candidates.get(exp.id, [])
+
+        verified_records: List[EvidenceRecord] = []
+        proposed_cls = "Insufficient Evidence"
+        rationale = ""
+
+        # Step A: Attempt hard provenance gate on Groq verbatim quote
+        if llm_item:
+            applicability = str(llm_item.get("applicability", "APPLICABLE")).upper()
+            raw_cls = str(llm_item.get("proposed_classification", "Insufficient Evidence"))
+            quote = str(llm_item.get("verbatim_quote", "")).strip()
+
+            if applicability == "N/A" or raw_cls == "Not Applicable":
+                proposed_cls = "Not Applicable"
+                rationale = str(llm_item.get("rationale", "Marked N/A for this company profile."))
+            elif quote:
+                matched_chunk = chunk_by_id.get(llm_item.get("chunk_id") or -1)
+                matched_doc = doc_map.get(matched_chunk.document_id) if matched_chunk else None
+                is_ok = False
+                if matched_chunk:
+                    is_ok, _, _ = verify_quotation_in_chunk(quote, matched_chunk.content, threshold=0.65)
+                if not is_ok:
+                    found = find_matching_chunk_for_quotation(db, period.id, quote)
+                    if found:
+                        matched_chunk, matched_doc = found
+                        is_ok = True
+
+                if is_ok and matched_chunk and matched_doc:
+                    ev_type = str(llm_item.get("evidence_classification", "FACT"))
+                    if ev_type not in {"FACT", "COMPANY_CLAIM", "THIRD_PARTY_CLAIM", "INFERENCE"}:
+                        ev_type = "FACT"
+                    _, conf_lvl, q_score, q_brk = classify_sentence_evidence_type(
+                        quote, matched_doc.category, matched_doc.title
+                    )
+                    pos_s, neg_s = _sentiment_polarity(quote)
+                    rec = EvidenceRecord(
+                        company_id=period.company_id,
+                        assessment_period_id=period.id,
+                        document_id=matched_doc.id,
+                        chunk_id=matched_chunk.id,
+                        stakeholder_id=exp.stakeholder_id,
+                        expectation_id=exp.id,
+                        organizational_dimension=primary_dim,
+                        extracted_statement=str(llm_item.get("extracted_statement") or f"Verifiable disclosure for {exp.title}"),
+                        exact_quotation=quote[:500],
+                        document_name=matched_doc.title,
+                        page_number=matched_chunk.page_number,
+                        section_heading=matched_chunk.section_heading,
+                        source_url=matched_doc.source_url,
+                        publication_date=matched_doc.publication_date,
+                        financial_year=matched_doc.financial_year,
+                        evidence_classification=ev_type,
+                        confidence_level=conf_lvl,
+                        quality_score=q_score,
+                        quality_breakdown=q_brk,
+                        is_contradictory=(pos_s > 0 and neg_s > 0),
+                    )
+                    db.add(rec)
+                    db.flush()
+                    created_evidence.append(rec)
+                    verified_records.append(rec)
+                    if raw_cls in {"Strong Alignment", "Partial Alignment", "Potential Misalignment"}:
+                        proposed_cls = raw_cls
+                    else:
+                        proposed_cls = "Partial Alignment"
+                    rationale = str(llm_item.get("rationale") or "")
+
+        # Step B: Deterministic provenance fallback if Groq offline / rate-limited / quote failed gate
+        if not verified_records and proposed_cls != "Not Applicable":
+            exp_words = [
+                w.lower()
+                for w in re.findall(r"[a-zA-Z]{4,}", exp.title + " " + exp.description)
+                if w.lower() not in {"with", "from", "that", "this", "across", "under", "without"}
+            ]
+            for ch, sim in candidates[:2]:
+                sents = [
+                    s.strip()
+                    for s in re.split(r"(?<=[.!?])\s+|\n+", ch.content)
+                    if 40 <= len(s.strip()) <= 420
+                ]
+                if not sents:
+                    continue
+                scored = sorted(
+                    sents,
+                    key=lambda s: sum(1 for w in exp_words if w in s.lower()),
+                    reverse=True,
+                )
+                best_quote = scored[0]
+                hits = sum(1 for w in exp_words if w in best_quote.lower())
+                if hits < 1 and sim < 0.14:
+                    continue
+                doc = doc_map.get(ch.document_id)
+                if not doc:
+                    continue
+                ev_type, conf_lvl, q_score, q_brk = classify_sentence_evidence_type(
+                    best_quote, doc.category, doc.title
+                )
+                pos_s, neg_s = _sentiment_polarity(best_quote)
+                rec = EvidenceRecord(
+                    company_id=period.company_id,
+                    assessment_period_id=period.id,
+                    document_id=doc.id,
+                    chunk_id=ch.id,
+                    stakeholder_id=exp.stakeholder_id,
+                    expectation_id=exp.id,
+                    organizational_dimension=primary_dim,
+                    extracted_statement=f"Matched disclosure for {exp.title} ({doc.category})",
+                    exact_quotation=best_quote,
+                    document_name=doc.title,
+                    page_number=ch.page_number,
+                    section_heading=ch.section_heading,
+                    source_url=doc.source_url,
+                    publication_date=doc.publication_date,
+                    financial_year=doc.financial_year,
+                    evidence_classification=ev_type,
+                    confidence_level=conf_lvl,
+                    quality_score=q_score,
+                    quality_breakdown=q_brk,
+                    is_contradictory=(pos_s > 0 and neg_s > 0),
+                )
+                db.add(rec)
+                db.flush()
+                created_evidence.append(rec)
+                verified_records.append(rec)
+                if neg_s > pos_s and neg_s >= 1:
+                    proposed_cls = "Potential Misalignment"
+                elif ev_type == "COMPANY_CLAIM":
+                    proposed_cls = "Partial Alignment"
+                else:
+                    proposed_cls = "Strong Alignment" if pos_s >= neg_s else "Partial Alignment"
+                break
+
+        ev_records_by_exp[exp.id] = verified_records
+
+        if exp.id in overridden_exp_ids:
+            continue
+
+        # Enforce hard COMPANY_CLAIM <= 3.0 cap & Validation Gate
+        cap_note = None
+        if verified_records:
+            proposed_cls, cap_note = enforce_company_claim_cap(proposed_cls, verified_records)
+
+        mechanisms = _extract_mechanisms_from_evidence(verified_records, primary_dim) if verified_records else []
+        ev_ids = [r.id for r in verified_records]
+        avg_q = round(sum(r.quality_score for r in verified_records) / len(verified_records), 2) if verified_records else 0.0
+
+        if not verified_records and proposed_cls != "Not Applicable":
+            proposed_cls = "Insufficient Evidence"
+            final_rationale = "Insufficient Evidence: No verifiable verbatim quotation passed provenance gate for this requirement."
+            root_causes = ["Missing or non-disclosed structural mechanism in analyzed corpus."]
+        else:
+            prefix_note = f"{cap_note} " if cap_note else ""
+            final_rationale = (
+                prefix_note + rationale
+                if rationale
+                else f"{proposed_cls} based on {len(verified_records)} verified citation(s) in {verified_records[0].document_name} (p. {verified_records[0].page_number})."
+            )
+            root_causes = (
+                _infer_root_causes(verified_records, primary_dim, is_misaligned=(proposed_cls == "Potential Misalignment"))
+                if proposed_cls in {"Partial Alignment", "Potential Misalignment"}
+                else []
+            )
+
+        aa = validate_and_create_alignment_assessment(
+            assessment_period_id=period.id,
+            stakeholder_id=exp.stakeholder_id,
+            expectation_id=exp.id,
+            organizational_dimension=primary_dim,
+            mapped_mechanisms=mechanisms,
+            classification=proposed_cls,
+            requirement_weight=exp.requirement_weight,
+            rationale=final_rationale,
+            root_cause_diagnosis=root_causes,
+            evidence_ids=ev_ids,
+            evidence_quality_score=avg_q,
+        )
+        db.add(aa)
+        db.flush()
+        created_assessments.append(aa)
+
+    # Extract Structural Units, Dimension Summaries & Conflicts using existing helpers
+    _extract_organizational_structure_and_units(
+        db, period, chunks, doc_map, dim_by_code, created_evidence
+    )
+    _generate_stakeholder_conflicts(db, period, sh_by_slug, created_evidence)
+
+    # Two-Model Disagreement Flagging (batched call to openai/gpt-oss-20b) + Two-Option Action Hints
+    disagreements_map: Dict[str, Any] = {}
+    action_options_map: Dict[str, Any] = {}
+    assessed_for_verify = [
+        aa
+        for aa in created_assessments
+        if aa.classification in {"Strong Alignment", "Partial Alignment", "Potential Misalignment"}
+        and ev_records_by_exp.get(aa.expectation_id)
+    ]
+
+    if use_two_model_check and settings.groq_api_key and assessed_for_verify:
+        exp_by_id_map = {e.id: e for e in expectations}
+        verify_sys = (
+            "You are an independent secondary organizational auditor performing two-model verification. "
+            "Given requirement IDs and verbatim filing quotes, classify each purely into: "
+            "'Strong Alignment', 'Partial Alignment', or 'Potential Misalignment'. "
+            "Output strict JSON: {\"reviews\": [{\"expectation_id\": int, \"classification\": str, \"reason\": str}]}"
+        )
+        for i in range(0, min(12, len(assessed_for_verify)), 6):
+            batch_aa = assessed_for_verify[i : i + 6]
+            v_payload = [
+                {
+                    "expectation_id": aa.expectation_id,
+                    "title": exp_by_id_map[aa.expectation_id].title,
+                    "dimension": aa.organizational_dimension,
+                    "quote": ev_records_by_exp[aa.expectation_id][0].exact_quotation[:320],
+                }
+                for aa in batch_aa
+                if aa.expectation_id in exp_by_id_map
+            ]
+            sec_res = call_external_llm_json(
+                prompt_key="v23_two_model_verification",
+                user_payload=json.dumps({"items": v_payload}),
+                schema_cls=None,
+                use_cache=True,
+                model_override=SECONDARY_GROQ_MODEL,
+                system_prompt_override=verify_sys,
+            )
+            if sec_res and isinstance(sec_res.get("reviews"), list):
+                aa_by_exp_id = {aa.expectation_id: aa for aa in batch_aa}
+                for rev in sec_res["reviews"]:
+                    eid = rev.get("expectation_id")
+                    sec_cls = str(rev.get("classification", "")).strip()
+                    matched_aa = aa_by_exp_id.get(eid) if isinstance(eid, int) else None
+                    if matched_aa and sec_cls in {"Strong Alignment", "Partial Alignment", "Potential Misalignment"}:
+                        if sec_cls != matched_aa.classification:
+                            disagreements_map[str(eid)] = {
+                                "primary_model": settings.llm_model,
+                                "secondary_model": SECONDARY_GROQ_MODEL,
+                                "primary_classification": matched_aa.classification,
+                                "secondary_classification": sec_cls,
+                                "agrees": False,
+                                "reason": str(rev.get("reason", ""))[:220],
+                            }
+
+    # Generate Two-Option Course Action Reforms for Partial / Misaligned items
+    exp_by_id_map = {e.id: e for e in expectations}
+    for aa in created_assessments:
+        if aa.classification not in {"Partial Alignment", "Potential Misalignment"}:
+            continue
+        exp = exp_by_id_map.get(aa.expectation_id)
+        sh = sh_by_id.get(aa.stakeholder_id)
+        if not exp or not sh:
+            continue
+        dim_opts = action_opts_by_dim.get(aa.organizational_dimension, action_opts_by_dim.get("governance", {}))
+        opt_a = dim_opts.get("option_a", "Establish independent board risk reporting and formal gating.")
+        opt_b = dim_opts.get("option_b", "Implement balanced cross-functional review with annual assurance.")
+        action_options_map[str(aa.id)] = {
+            "option_a": opt_a,
+            "option_b": opt_b,
+            "selected_option": None,
+        }
+        rec = Recommendation(
+            assessment_period_id=period.id,
+            stakeholder_id=sh.id,
+            alignment_assessment_id=aa.id,
+            organizational_dimension=aa.organizational_dimension,
+            title=f"{exp.title} — Reform Options",
+            identified_issue=f"[{aa.classification}] {aa.rationale}",
+            suggested_organizational_change=f"Option A (Control): {opt_a} | Option B (Balanced): {opt_b}",
+            expected_benefit=f"Closes gap for {sh.name} ({exp.title}) using course-grounded structural remedies.",
+            priority="Critical" if aa.requirement_weight >= 1.8 and aa.classification == "Potential Misalignment" else ("High" if aa.classification == "Potential Misalignment" else "Medium"),
+            implementation_difficulty="High" if aa.classification == "Potential Misalignment" else "Medium",
+            possible_tradeoffs="Option A optimizes statutory/safety assurance with rollout latency; Option B preserves Prospector speed with higher residual governance risk.",
+            status="Proposed",
+            evidence_ids=aa.evidence_ids,
+        )
+        db.add(rec)
+
+    # Persist v2.3.0 disagreements & two-option action hints into ScoringConfiguration JSON
+    config = (
+        db.query(ScoringConfiguration)
+        .filter(ScoringConfiguration.assessment_period_id == period.id)
+        .first()
+    )
+    if config:
+        req_json = dict(config.requirement_weights or {})
+        req_json["_two_model_disagreements"] = disagreements_map
+        req_json["_action_options"] = action_options_map
+        config.requirement_weights = req_json
+
+    period.status = "completed"
+    period.last_analyzed_at = datetime.now(timezone.utc)
+    db.commit()
+
+    scores = recalculate_assessment_scores(db, period.id)
+    v23_report = get_v23_rubric_and_confidence_report(db, period.id)
+    return {
+        "status": "completed",
+        "catalog_version": "2.3.0",
+        "documents_analyzed": len(docs),
+        "chunks_indexed": len(chunks),
+        "evidence_extracted": len(created_evidence),
+        "disagreements_flagged": len(disagreements_map),
+        "scores": scores,
+        "v23_rubric": v23_report,
+    }

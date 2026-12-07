@@ -4,6 +4,7 @@ Supports Groq (llama-3.3-70b-versatile), OpenAI, Anthropic, and the Evidence-Gro
 Includes Exponential Backoff Retry, Rate Limit & Timeout Exception Classification, and Content-Hash Stage Caching.
 """
 
+from datetime import datetime, timezone
 import hashlib
 import json
 import logging
@@ -20,6 +21,54 @@ from backend.services.prompts import PROMPT_REGISTRY
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
+
+PRIMARY_GROQ_MODEL = "openai/gpt-oss-120b"
+SECONDARY_GROQ_MODEL = "openai/gpt-oss-20b"
+
+
+def record_ai_use_event(
+    prompt_key: str,
+    model_name: str,
+    status: str,
+    latency_ms: float = 0.0,
+    cache_hit: bool = False,
+    error_detail: Optional[str] = None,
+) -> None:
+    """Append an auditable AI Use Log entry to disk cache (v2.3.0 AI Use Log)."""
+    try:
+        log_file = settings.cache_dir / "ai_use_log.json"
+        entries: List[Dict[str, Any]] = []
+        if log_file.exists():
+            try:
+                entries = json.loads(log_file.read_text(encoding="utf-8"))
+                if not isinstance(entries, list):
+                    entries = []
+            except Exception:
+                entries = []
+        entries.insert(0, {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "prompt_key": prompt_key,
+            "model": model_name,
+            "status": status,
+            "latency_ms": round(latency_ms, 1),
+            "cache_hit": cache_hit,
+            "error_detail": (error_detail or "")[:240],
+        })
+        log_file.write_text(json.dumps(entries[:200], indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def get_ai_use_logs(limit: int = 80) -> List[Dict[str, Any]]:
+    """Read recent AI Use Log entries for reporting & academic transparency."""
+    log_file = settings.cache_dir / "ai_use_log.json"
+    if not log_file.exists():
+        return []
+    try:
+        entries = json.loads(log_file.read_text(encoding="utf-8"))
+        return entries[:limit] if isinstance(entries, list) else []
+    except Exception:
+        return []
 
 
 class LLMProviderError(Exception):
@@ -188,7 +237,9 @@ def _call_groq_chat_completion(
                 raise InvalidAPIKeyError(f"Invalid Groq API Key (HTTP {status_code}): {err_body}")
             elif status_code == 429:
                 if attempt < max_retries - 1:
-                    sleep_time = (2 ** attempt) + 0.5
+                    m = re.search(r"try again in ([0-9.]+)s", err_body, re.IGNORECASE)
+                    suggested = float(m.group(1)) + 1.0 if m else ((2 ** attempt) + 0.5)
+                    sleep_time = min(35.0, max(1.5, suggested))
                     logger.warning(f"Groq Rate limit (429) hit. Backing off for {sleep_time:.1f}s (attempt {attempt + 1}/{max_retries})")
                     time.sleep(sleep_time)
                     continue
@@ -223,23 +274,27 @@ def call_external_llm_json(
     user_payload: str,
     schema_cls: Optional[Type[T]] = None,
     use_cache: bool = True,
+    model_override: Optional[str] = None,
+    system_prompt_override: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
     """
     Call an external LLM API (Groq, OpenAI, or Anthropic) with disk-caching & Pydantic schema validation.
-    Returns None if operating in local 'evidence_engine' mode or if network/API is unreachable.
+    Records every attempt/hit into the AI Use Log. Returns None if unreachable or falling back.
     """
-    system_prompt = PROMPT_REGISTRY.get(prompt_key, "")
+    system_prompt = system_prompt_override or PROMPT_REGISTRY.get(prompt_key, "")
     provider = settings.llm_provider.lower()
-    model_name = settings.llm_model or "openai/gpt-oss-120b"
+    model_name = model_override or settings.llm_model or PRIMARY_GROQ_MODEL
 
     cache_key = get_stage_cache_key(prompt_key, user_payload, model_name)
     if use_cache:
         cached = read_cached_stage_result(cache_key)
         if cached is not None:
             logger.info(f"Loaded stage result from cache for prompt: {prompt_key}")
+            record_ai_use_event(prompt_key, model_name, "cache_hit", latency_ms=0.0, cache_hit=True)
             return cached
 
     if (provider == "groq" or settings.groq_api_key) and settings.groq_api_key:
+        t0 = time.perf_counter()
         try:
             content = _call_groq_chat_completion(
                 system_prompt=system_prompt,
@@ -257,9 +312,24 @@ def call_external_llm_json(
                 result_dict = repair_and_parse_json(content)
 
             write_cached_stage_result(cache_key, result_dict)
+            record_ai_use_event(
+                prompt_key,
+                model_name,
+                "success",
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+                cache_hit=False,
+            )
             return result_dict
         except Exception as exc:
             logger.warning(f"Groq API stage execution failed for '{prompt_key}': {exc}")
+            record_ai_use_event(
+                prompt_key,
+                model_name,
+                "fallback_error",
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+                cache_hit=False,
+                error_detail=str(exc),
+            )
             return None
 
     if provider == "openai" and settings.openai_api_key:
@@ -313,6 +383,58 @@ def call_external_llm_json(
             return None
 
     return None
+
+
+def run_two_model_verification_pass(
+    req_id: str,
+    requirement_title: str,
+    dimension: str,
+    quote: str,
+    primary_class: str,
+    secondary_model: str = SECONDARY_GROQ_MODEL,
+) -> Optional[Dict[str, Any]]:
+    """
+    v2.3.0 Two-Model Disagreement Flagging:
+    Runs an independent classification pass using secondary Groq model (openai/gpt-oss-20b)
+    on the same verbatim quote and flags any classification disagreement for H3 human review.
+    """
+    if not settings.groq_api_key or not quote:
+        return None
+
+    sys_prompt = (
+        "You are an independent OBHR organizational structure auditor. "
+        "Given a canonical requirement ID, Daft structural dimension, and ONE verbatim quote from a corporate filing, "
+        "classify the quote strictly into one of: 'Strong Alignment', 'Partial Alignment', 'Potential Misalignment', or 'Insufficient Evidence'. "
+        "Output strict JSON only with keys: classification, reason."
+    )
+    payload = json.dumps({
+        "req_id": req_id,
+        "requirement": requirement_title,
+        "dimension": dimension,
+        "verbatim_quote": quote[:700],
+    })
+    res = call_external_llm_json(
+        prompt_key="two_model_verification",
+        user_payload=payload,
+        schema_cls=None,
+        use_cache=True,
+        model_override=secondary_model,
+        system_prompt_override=sys_prompt,
+    )
+    if not res or "classification" not in res:
+        return None
+    sec_cls = str(res["classification"]).strip()
+    valid_cls = {"Strong Alignment", "Partial Alignment", "Potential Misalignment", "Insufficient Evidence"}
+    if sec_cls not in valid_cls:
+        return None
+    return {
+        "primary_model": settings.llm_model or PRIMARY_GROQ_MODEL,
+        "secondary_model": secondary_model,
+        "primary_classification": primary_class,
+        "secondary_classification": sec_cls,
+        "agrees": sec_cls == primary_class,
+        "reason": str(res.get("reason", ""))[:240],
+    }
 
 
 def generate_ai_executive_synthesis(

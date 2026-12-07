@@ -456,5 +456,101 @@ def test_demo_flow_and_accuracy_benchmark_audit(client: TestClient):
     assert bench["f1_score_pct"] == 100.0
 
 
+def test_v23_rubric_and_20_item_catalog(client: TestClient):
+    """Verify v2.3.0 Layer 0 (C, P, U) ordinal rubric equation, H1-H5 gates, and reset."""
+    periods = client.get("/api/assessments").json()
+    v23_pid = next(
+        (p["id"] for p in periods if "official sec filings" in p["title"].lower()),
+        15,
+    )
+    res = client.get(f"/api/analysis/{v23_pid}/v23-rubric")
+    assert res.status_code == 200
+    data = res.json()
+
+    assert data["catalog_version"] == "2.3.0"
+    assert len(data["requirement_catalog"]) == 20
+    assert len(data["stakeholder_rubric"]) >= 8
+    assert len(data["human_gates"]) == 5
+
+    # Test updating a stakeholder (C, P, U) -> W(s) = round((C+P+U)/9, 2)
+    target_sh = data["stakeholder_rubric"][0]
+    sh_id = target_sh["stakeholder_id"]
+    upd = client.put(
+        f"/api/analysis/{v23_pid}/v23-rubric/stakeholder/{sh_id}",
+        json={"c": 3, "p": 2, "u": 1, "justification": "Class rubric adjustment check"},
+    )
+    assert upd.status_code == 200
+    updated_sh = next(
+        s for s in upd.json()["stakeholder_rubric"] if s["stakeholder_id"] == sh_id
+    )
+    assert updated_sh["rubric_weight"] == round((3 + 2 + 1) / 9.0, 2)
+    assert updated_sh["is_manual"] is True
+
+    # Test H1 human gate approval
+    gate_res = client.put(
+        f"/api/analysis/{v23_pid}/human-gates/H1",
+        json={"approved": True, "notes": "Verified v2.3.0 stakeholder rubric"},
+    )
+    assert gate_res.status_code == 200
+    h1 = next(g for g in gate_res.json()["human_gates"] if g["gate_id"] == "H1")
+    assert h1["approved"] is True
+
+    # Test resetting rubric back to defaults
+    rst = client.post(f"/api/analysis/{v23_pid}/v23-rubric/reset", json={"stakeholder_id": sh_id})
+    assert rst.status_code == 200
+    restored = next(
+        s for s in rst.json()["stakeholder_rubric"] if s["stakeholder_id"] == sh_id
+    )
+    assert restored["is_manual"] is False
+
+
+def test_v23_cohens_kappa_and_threshold_sensitivity(client: TestClient):
+    """Verify V2 Cohen's kappa endpoint, V1-V6 demo payload, and AI Use Log endpoint."""
+    audit_res = client.get("/api/analysis/2/demo-audit")
+    assert audit_res.status_code == 200
+    audit = audit_res.json()
+    assert "v23_validation" in audit
+    assert "v6_threshold_sensitivity" in audit["v23_validation"]
+
+    # Check Cohen's kappa exact agreement when echoing AI labels
+    mat = client.get("/api/analysis/2/matrix").json()
+    ratings = {
+        str(a["expectation_id"]): a["classification"]
+        for a in (mat.get("assessments") or [])
+    }
+    kappa_res = client.post(
+        "/api/analysis/2/cohens-kappa",
+        json={"human_classifications": ratings},
+    )
+    assert kappa_res.status_code == 200
+    kappa = kappa_res.json()
+    assert kappa["cohens_kappa"] == 1.0
+    assert kappa["meets_threshold_070"] is True
+
+    # Check AI Use Log endpoint returns a list
+    log_res = client.get("/api/analysis/ai-use-log?limit=10")
+    assert log_res.status_code == 200
+    assert isinstance(log_res.json(), list)
+
+
+def test_snap_official_vs_pinterest_mock_provenance(client: TestClient):
+    """Verify Pinterest is labeled mock/representative while Meta/Snap report official filings when indexed."""
+    periods = client.get("/api/assessments").json()
+    pins = next((p for p in periods if "pinterest" in p["title"].lower() or p["company_id"] == 3), None)
+    assert pins is not None
+
+    pins_rubric = client.get(f"/api/analysis/{pins['id']}/v23-rubric").json()
+    assert pins_rubric["provenance"]["is_mock_data"] is True
+    assert "mock" in pins_rubric["provenance"]["provenance_badge"].lower()
+
+    official_snap = next((p for p in periods if "snap" in p["title"].lower() and "official sec filings" in p["title"].lower()), None)
+    if official_snap is not None:
+        snap_rubric = client.get(f"/api/analysis/{official_snap['id']}/v23-rubric").json()
+        assert snap_rubric["provenance"]["is_mock_data"] is False
+        assert snap_rubric["provenance"]["completed_documents"] >= 10
+        assert len(snap_rubric["requirement_catalog"]) == 20
+
+
+
 
 

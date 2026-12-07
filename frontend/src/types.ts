@@ -341,6 +341,141 @@ export interface DemoAccuracyAuditReport {
       latency_ms: number;
     }[];
   };
+  v23_validation?: {
+    v1_citations_grounded: boolean;
+    v2_cohens_kappa: CohensKappaResult;
+    v3_multi_company_catalog: boolean;
+    v4_adversarial_passed: boolean;
+    v5_run_stability: {
+      deterministic_drift_pct: number;
+      temperature: number;
+      stage_cache_enabled: boolean;
+      status: string;
+    };
+    v6_threshold_sensitivity: {
+      active_threshold: number;
+      score_at_threshold_1: number | null;
+      score_at_threshold_2: number | null;
+      delta_t1_to_t2: number;
+      dropped_at_threshold_2: string[];
+    };
+  };
 }
+
+export interface CohensKappaResult {
+  n_items: number;
+  agreements?: number;
+  observed_agreement: number;
+  expected_agreement: number;
+  cohens_kappa: number;
+  meets_threshold_070: boolean;
+}
+
+export interface HumanGateItem {
+  gate_id: string;
+  title: string;
+  layer: string;
+  description: string;
+  approved: boolean;
+  approved_by?: string | null;
+  notes?: string;
+}
+
+export interface V23StakeholderRubricRow {
+  stakeholder_id: number;
+  slug: string;
+  name: string;
+  category: string;
+  tier: string;
+  conditional: boolean;
+  conditional_active: boolean;
+  course_criterion: string;
+  c: number;
+  p: number;
+  u: number;
+  default_c: number;
+  default_p: number;
+  default_u: number;
+  rubric_weight: number;
+  default_weight: number;
+  active_weight: number;
+  is_manual: boolean;
+  theoretical_rationale: string;
+  alignment_score: number | null;
+  evidence_coverage_pct: number;
+  fact_share_pct: number;
+  confidence_tier: "High" | "Medium" | "Low";
+  assessed_count: number;
+  applicable_count: number;
+}
+
+export interface V23RequirementRow {
+  expectation_id: number;
+  req_id: string;
+  stakeholder_id: number;
+  stakeholder_name: string;
+  title: string;
+  description: string;
+  dimension_code: string;
+  weight: number;
+  criticality: string;
+  is_discovered_from_docs: boolean;
+  classification: string;
+  numeric_score: number | null;
+  confidence_tier: "High" | "Medium" | "Low";
+  fact_share_pct: number;
+  two_model_disagreement?: {
+    primary_model: string;
+    secondary_model: string;
+    primary_classification: string;
+    secondary_classification: string;
+    agrees: boolean;
+    reason: string;
+  } | null;
+  action_options?: {
+    option_a: string;
+    option_b: string;
+    selected_option?: string | null;
+  } | null;
+}
+
+export interface V23RubricReport {
+  assessment_period_id: number;
+  period_title: string;
+  fiscal_year: string;
+  catalog_version: string;
+  is_theory_locked_catalog: boolean;
+  provenance: {
+    is_mock_data: boolean;
+    provenance_badge: string;
+    provenance_detail: string;
+    completed_documents: number;
+    indexed_chunks: number;
+  };
+  rubric_equation: string;
+  manual_override_count: number;
+  stakeholder_rubric: V23StakeholderRubricRow[];
+  requirement_catalog: V23RequirementRow[];
+  human_gates: HumanGateItem[];
+  threshold_sensitivity: {
+    active_threshold: number;
+    score_at_threshold_1: number | null;
+    score_at_threshold_2: number | null;
+    delta_t1_to_t2: number;
+    dropped_at_threshold_2: string[];
+  };
+  two_model_disagreements: V23RequirementRow[];
+}
+
+export interface AiUseLogEntry {
+  timestamp: string;
+  prompt_key: string;
+  model: string;
+  status: string;
+  latency_ms: number;
+  cache_hit: boolean;
+  error_detail?: string;
+}
+
 
 

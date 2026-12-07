@@ -1,0 +1,453 @@
+{
+  "catalog_version": "2.3.0",
+  "course_reference": "Designing Work Organizations (OBHR) - Prof. Pavni Kaushiva (IIM Lucknow); Daft (2021); Mitchell, Agle & Wood (1997); Duncan (1972); Miles & Snow",
+  "stakeholders": [
+    {
+      "slug": "regulators",
+      "legacy_slugs": ["regulators"],
+      "name": "Regulators",
+      "category": "External",
+      "tier": "Major",
+      "conditional": false,
+      "course_criterion": "Obedience to laws",
+      "default_cpu": { "c": 3, "p": 3, "u": 3 },
+      "default_weight": 1.00,
+      "theoretical_rationale": "License to operate (C=3), statutory fines & consent decrees (P=3), rapid AI/privacy legislation (U=3).",
+      "influence_level": "High",
+      "dependence_level": "High",
+      "key_interests": ["Statutory compliance (FTC, GDPR, EU DSA)", "Auditable privacy & safety controls", "Direct board-level escalation"],
+      "concerns_and_risks": ["Consent decree violations", "Systemic algorithmic transparency gaps", "Fragmented regional compliance authority"],
+      "relevant_policies": ["Privacy Policy", "Regulatory & Transparency Reports", "Compliance Charter"],
+      "potential_conflicts": ["Executive Leadership (Innovation velocity vs. Pre-launch compliance gating)"]
+    },
+    {
+      "slug": "shareholders",
+      "legacy_slugs": ["shareholders"],
+      "name": "Shareholders",
+      "category": "Internal",
+      "tier": "Major",
+      "conditional": false,
+      "course_criterion": "Financial return & oversight",
+      "default_cpu": { "c": 3, "p": 3, "u": 2 },
+      "default_weight": 0.89,
+      "theoretical_rationale": "Equity capital (C=3), fiduciary/voting rights (P=3), quarterly earnings & governance scrutiny (U=2).",
+      "influence_level": "High",
+      "dependence_level": "High",
+      "key_interests": ["Voting rights parity & board independence", "Audited internal financial controls", "Disciplined capital allocation"],
+      "concerns_and_risks": ["Dual-class voting entrenchment", "Regulatory fine liabilities", "Unchecked AI capex risks"],
+      "relevant_policies": ["Form 10-K", "DEF 14A Proxy Statement", "Audit & Compensation Charters"],
+      "potential_conflicts": ["Employees (Cost efficiency vs. Staffing resilience)", "Users (Ad-load yield vs. Platform wellbeing)"]
+    },
+    {
+      "slug": "senior_mgmt_board",
+      "legacy_slugs": ["board_of_directors", "executive_leadership"],
+      "name": "Senior Mgmt & Board",
+      "category": "Internal",
+      "tier": "Major",
+      "conditional": false,
+      "course_criterion": "Efficiency & strategic control",
+      "default_cpu": { "c": 3, "p": 3, "u": 2 },
+      "default_weight": 0.89,
+      "theoretical_rationale": "Strategic direction (C=3), charter & decision-rights authority (P=3), periodic reorganization cycles (U=2).",
+      "influence_level": "High",
+      "dependence_level": "Medium",
+      "key_interests": ["Clear board-executive delegation charters", "Unambiguous segment accountability", "Enterprise AI & strategic risk alignment"],
+      "concerns_and_risks": ["Blurred chain of command after flattening", "Unmonitored cross-segment technology risks"],
+      "relevant_policies": ["Corporate Bylaws", "Corporate Governance Guidelines", "Risk & Strategy Charter"],
+      "potential_conflicts": ["Regulators (Market speed vs. Statutory compliance holds)"]
+    },
+    {
+      "slug": "users",
+      "legacy_slugs": ["users"],
+      "name": "Users",
+      "category": "External",
+      "tier": "Major",
+      "conditional": false,
+      "course_criterion": "Quality & safety of service",
+      "default_cpu": { "c": 3, "p": 2, "u": 2 },
+      "default_weight": 0.78,
+      "theoretical_rationale": "Network effects & behavioral data (C=3), switching & reputational power (P=2), evolving youth/privacy norms (U=2).",
+      "influence_level": "High",
+      "dependence_level": "High",
+      "key_interests": ["Personal data protection", "Youth & teen safety defaults", "Autonomous safety veto before launch"],
+      "concerns_and_risks": ["Harmful content exposure", "Commercial overrides of privacy engineering gates"],
+      "relevant_policies": ["Privacy Policy", "Community Standards", "Youth & Teen Protection Policy"],
+      "potential_conflicts": ["Advertisers (Granular behavioral targeting vs. Privacy minimization)"]
+    },
+    {
+      "slug": "advertisers",
+      "legacy_slugs": ["advertisers"],
+      "name": "Advertisers",
+      "category": "External",
+      "tier": "Major",
+      "conditional": false,
+      "course_criterion": "Value for money & brand safety",
+      "default_cpu": { "c": 3, "p": 2, "u": 2 },
+      "default_weight": 0.78,
+      "theoretical_rationale": "Primary revenue stream (C=3), spend reallocation leverage (P=2), market & brand-safety shifts (U=2).",
+      "influence_level": "High",
+      "dependence_level": "High",
+      "key_interests": ["Brand safety & adjacency controls", "Verified third-party ad measurement", "Standardized commercial billing rules"],
+      "concerns_and_risks": ["Ad placement next to harmful content", "Measurement discrepancies"],
+      "relevant_policies": ["Advertising Standards", "Brand Safety Guidelines"],
+      "potential_conflicts": ["Users (Ad targeting vs. Data minimization)"]
+    },
+    {
+      "slug": "employees",
+      "legacy_slugs": ["employees"],
+      "name": "Employees",
+      "category": "Internal",
+      "tier": "Major",
+      "conditional": false,
+      "course_criterion": "Pay, safety & fair treatment",
+      "default_cpu": { "c": 2, "p": 2, "u": 2 },
+      "default_weight": 0.67,
+      "theoretical_rationale": "Specialized engineering talent (C=2), labor & ethics escalation rights (P=2), moderate turnover/restructuring urgency (U=2).",
+      "influence_level": "Medium",
+      "dependence_level": "High",
+      "key_interests": ["Retaliation-free whistleblower protections", "Clear ethics escalation channels", "Sustainable human-capital governance"],
+      "concerns_and_risks": ["Restructuring uncertainty", "Fear of retaliation when flagging safety/ethics defects"],
+      "relevant_policies": ["Global Code of Conduct", "Workplace & Whistleblower Policy"],
+      "potential_conflicts": ["Shareholders (Restructuring cost cuts vs. Dedicated compliance staffing)"]
+    },
+    {
+      "slug": "creators",
+      "legacy_slugs": ["creators"],
+      "name": "Creators (Ext.)",
+      "category": "External",
+      "tier": "Secondary",
+      "conditional": true,
+      "activation_keywords": ["creator", "monetization", "revenue share", "payout", "spotlight", "reels"],
+      "course_criterion": "Equitable monetization",
+      "default_cpu": { "c": 2, "p": 2, "u": 2 },
+      "default_weight": 0.67,
+      "theoretical_rationale": "Activated conditionally if SEC 10-K or platform policies disclose creator-economy revenue dependence.",
+      "influence_level": "Medium",
+      "dependence_level": "Medium",
+      "key_interests": ["Transparent creator monetization terms", "Predictable policy appeals"],
+      "concerns_and_risks": ["Opaque algorithmic demonetization"],
+      "relevant_policies": ["Creator Monetization Policy"],
+      "potential_conflicts": ["Advertisers (Revenue-share split & brand-safety strictness)"]
+    },
+    {
+      "slug": "communities",
+      "legacy_slugs": ["society", "communities"],
+      "name": "Communities",
+      "category": "External",
+      "tier": "Secondary",
+      "conditional": false,
+      "course_criterion": "Societal & civic contribution",
+      "default_cpu": { "c": 1, "p": 2, "u": 2 },
+      "default_weight": 0.56,
+      "theoretical_rationale": "Social legitimacy (C=1), public/NGO advocacy pressure (P=2), event-driven civic/ESG risk (U=2).",
+      "influence_level": "Medium",
+      "dependence_level": "Medium",
+      "key_interests": ["Civic integrity & human rights impact assessments", "Sustainability & environmental reporting"],
+      "concerns_and_risks": ["Societal misinformation & youth wellbeing externalities"],
+      "relevant_policies": ["Human Rights Policy", "Sustainability / ESG Report"],
+      "potential_conflicts": ["Shareholders (Externalities remediation cost vs. Margin maximization)"]
+    },
+    {
+      "slug": "suppliers_partners",
+      "legacy_slugs": ["business_partners", "suppliers_partners"],
+      "name": "Suppliers & Partners",
+      "category": "External",
+      "tier": "Secondary",
+      "conditional": false,
+      "course_criterion": "Satisfactory transactions",
+      "default_cpu": { "c": 2, "p": 1, "u": 1 },
+      "default_weight": 0.44,
+      "theoretical_rationale": "Cloud/hardware inputs (C=2), bilateral commercial contracts (P=1), stable multi-year supplier terms (U=1).",
+      "influence_level": "Low",
+      "dependence_level": "Medium",
+      "key_interests": ["Supplier code compliance", "Predictable cloud/API partner terms"],
+      "concerns_and_risks": ["API policy volatility", "Supply-chain concentration"],
+      "relevant_policies": ["Code of Conduct", "Developer & API Terms"],
+      "potential_conflicts": ["Regulators (Third-party data-sharing restrictions)"]
+    }
+  ],
+  "requirements": [
+    {
+      "req_id": "REQ-SH-01",
+      "stakeholder_slug": "shareholders",
+      "dimension_code": "governance",
+      "dimension_abbrev": "GOVN",
+      "title": "REQ-SH-01: Independent Board Committee Charters",
+      "description": "Independent audit, compensation, and nominating committees oversee management with formal charters.",
+      "weight": 2.0,
+      "criticality": "Critical",
+      "query_terms": "audit committee compensation nominating corporate governance charter independent directors"
+    },
+    {
+      "req_id": "REQ-SH-02",
+      "stakeholder_slug": "shareholders",
+      "dimension_code": "centralization",
+      "dimension_abbrev": "CENT",
+      "title": "REQ-SH-02: Voting Rights & Share Class Balance",
+      "description": "Voting rights and share classes align board accountability with economic ownership without unchecked entrenchment.",
+      "weight": 2.0,
+      "criticality": "Critical",
+      "query_terms": "dual-class voting power Class A Class B Class C common stock founder voting control"
+    },
+    {
+      "req_id": "REQ-SH-03",
+      "stakeholder_slug": "shareholders",
+      "dimension_code": "formalization",
+      "dimension_abbrev": "FORM",
+      "title": "REQ-SH-03: Codified Financial Controls & External Audit",
+      "description": "Financial reporting and internal controls operate under codified disclosure and external audit verification rules.",
+      "weight": 1.0,
+      "criticality": "Standard",
+      "query_terms": "internal control over financial reporting Sarbanes-Oxley independent registered public accounting firm audit"
+    },
+    {
+      "req_id": "REQ-MB-01",
+      "stakeholder_slug": "senior_mgmt_board",
+      "dimension_code": "delegation",
+      "dimension_abbrev": "DELE",
+      "title": "REQ-MB-01: Board-Executive Delegation Charters",
+      "description": "Formal delegation charters define binding decision rights and capital thresholds between board and executives.",
+      "weight": 1.0,
+      "criticality": "Standard",
+      "query_terms": "delegation of authority board charter capital allocation threshold decision rights bylaws"
+    },
+    {
+      "req_id": "REQ-MB-02",
+      "stakeholder_slug": "senior_mgmt_board",
+      "dimension_code": "hierarchy",
+      "dimension_abbrev": "HIER",
+      "title": "REQ-MB-02: Unambiguous Vertical Executive Reporting",
+      "description": "Executive reporting lines establish unambiguous vertical accountability across operating and product segments.",
+      "weight": 1.0,
+      "criticality": "Standard",
+      "query_terms": "executive officers reports to CEO CFO operating segment organizational restructuring chain of command"
+    },
+    {
+      "req_id": "REQ-MB-03",
+      "stakeholder_slug": "senior_mgmt_board",
+      "dimension_code": "coordination",
+      "dimension_abbrev": "COOR",
+      "title": "REQ-MB-03: Enterprise Strategy & Tech Risk Integration",
+      "description": "Board risk oversight integrates enterprise strategy with emerging technological and capital-allocation risks.",
+      "weight": 2.0,
+      "criticality": "Critical",
+      "query_terms": "risk and strategy committee enterprise risk AI technology strategy board oversight coordination"
+    },
+    {
+      "req_id": "REQ-REG-01",
+      "stakeholder_slug": "regulators",
+      "dimension_code": "specialization",
+      "dimension_abbrev": "SPEC",
+      "title": "REQ-REG-01: Specialized Compliance & Privacy Units",
+      "description": "Dedicated compliance, privacy, and legal-regulatory units operate with specialized expertise across jurisdictions.",
+      "weight": 2.0,
+      "criticality": "Critical",
+      "query_terms": "dedicated privacy team Chief Privacy Officer compliance legal regulatory unit data protection officer"
+    },
+    {
+      "req_id": "REQ-REG-02",
+      "stakeholder_slug": "regulators",
+      "dimension_code": "formalization",
+      "dimension_abbrev": "FORM",
+      "title": "REQ-REG-02: Codified Statutory Compliance & Consent Controls",
+      "description": "Codified compliance programs, statutory reporting protocols, and consent-decree controls govern operations.",
+      "weight": 2.0,
+      "criticality": "Critical",
+      "query_terms": "FTC consent order GDPR European Commission Digital Services Act DSA statutory compliance program"
+    },
+    {
+      "req_id": "REQ-REG-03",
+      "stakeholder_slug": "regulators",
+      "dimension_code": "governance",
+      "dimension_abbrev": "GOVN",
+      "title": "REQ-REG-03: Independent Board Regulatory & AI Oversight",
+      "description": "An independent board-level committee exercises formal oversight over regulatory, privacy, and AI compliance.",
+      "weight": 2.0,
+      "criticality": "Critical",
+      "query_terms": "Audit and Privacy Committee board committee oversight privacy compliance regulatory risk"
+    },
+    {
+      "req_id": "REQ-REG-04",
+      "stakeholder_slug": "regulators",
+      "dimension_code": "hierarchy",
+      "dimension_abbrev": "HIER",
+      "title": "REQ-REG-04: Direct Compliance & Privacy Escalation Lines",
+      "description": "Chief Compliance and Privacy officers hold direct escalation lines to the board or audit/risk committee.",
+      "weight": 2.0,
+      "criticality": "Critical",
+      "query_terms": "Chief Privacy Officer Compliance Officer reports directly to Audit Committee Board"
+    },
+    {
+      "req_id": "REQ-USR-01",
+      "stakeholder_slug": "users",
+      "dimension_code": "formalization",
+      "dimension_abbrev": "FORM",
+      "title": "REQ-USR-01: Enforceable Privacy & Moderation Policies",
+      "description": "Written privacy, data-protection, and content-moderation policies define enforceable user protections.",
+      "weight": 1.0,
+      "criticality": "Standard",
+      "query_terms": "Privacy Policy Community Standards written content moderation user data protection rules"
+    },
+    {
+      "req_id": "REQ-USR-02",
+      "stakeholder_slug": "users",
+      "dimension_code": "delegation",
+      "dimension_abbrev": "DELE",
+      "title": "REQ-USR-02: Binding Safety Stop-Launch Authority",
+      "description": "Safety and oversight bodies hold binding authority to halt or modify product launches posing user harm.",
+      "weight": 2.0,
+      "criticality": "Critical",
+      "query_terms": "Oversight Board halt modify launch privacy review teen safety pre-launch authority veto"
+    },
+    {
+      "req_id": "REQ-USR-03",
+      "stakeholder_slug": "users",
+      "dimension_code": "coordination",
+      "dimension_abbrev": "COOR",
+      "title": "REQ-USR-03: Cross-Functional Product-Safety Integration",
+      "description": "Cross-functional review processes integrate trust, safety, and privacy engineers into product development cycles.",
+      "weight": 1.0,
+      "criticality": "Standard",
+      "query_terms": "cross-functional review privacy engineering trust and safety product development lifecycle"
+    },
+    {
+      "req_id": "REQ-USR-04",
+      "stakeholder_slug": "users",
+      "dimension_code": "specialization",
+      "dimension_abbrev": "SPEC",
+      "title": "REQ-USR-04: Resourced Trust, Safety & Teen Units",
+      "description": "Dedicated trust, safety, and user-wellbeing teams are resourced to monitor and mitigate platform harms.",
+      "weight": 2.0,
+      "criticality": "Critical",
+      "query_terms": "trust and safety teams child safety teen protection moderation headcount dedicated staff"
+    },
+    {
+      "req_id": "REQ-ADV-01",
+      "stakeholder_slug": "advertisers",
+      "dimension_code": "formalization",
+      "dimension_abbrev": "FORM",
+      "title": "REQ-ADV-01: Standardized Ad & Brand-Safety Disclosures",
+      "description": "Standardized commercial ad terms, brand-safety rules, and billing/measurement disclosures govern placements.",
+      "weight": 1.0,
+      "criticality": "Standard",
+      "query_terms": "Advertising Policies Standards brand safety commercial ad terms billing measurement disclosures"
+    },
+    {
+      "req_id": "REQ-ADV-02",
+      "stakeholder_slug": "advertisers",
+      "dimension_code": "coordination",
+      "dimension_abbrev": "COOR",
+      "title": "REQ-ADV-02: Monetization & Brand-Safety Coordination",
+      "description": "Horizontal coordination links ad-monetization teams with content-moderation and brand-safety enforcement.",
+      "weight": 1.0,
+      "criticality": "Standard",
+      "query_terms": "advertising monetization content moderation brand safety coordination suitability controls"
+    },
+    {
+      "req_id": "REQ-ADV-03",
+      "stakeholder_slug": "advertisers",
+      "dimension_code": "specialization",
+      "dimension_abbrev": "SPEC",
+      "title": "REQ-ADV-03: Dedicated Ad Integrity & 3P Measurement",
+      "description": "Specialized ad-integrity and third-party measurement verification functions validate ad delivery quality.",
+      "weight": 1.0,
+      "criticality": "Standard",
+      "query_terms": "ad integrity third-party measurement verification independent audit viewability MRC"
+    },
+    {
+      "req_id": "REQ-EMP-01",
+      "stakeholder_slug": "employees",
+      "dimension_code": "formalization",
+      "dimension_abbrev": "FORM",
+      "title": "REQ-EMP-01: Code of Conduct & Non-Retaliation Policy",
+      "description": "Written Code of Conduct and whistleblower policies protect confidential reporting without retaliation.",
+      "weight": 1.0,
+      "criticality": "Standard",
+      "query_terms": "Code of Conduct Ethics confidential hotline non-retaliation whistleblower employee reporting"
+    },
+    {
+      "req_id": "REQ-EMP-02",
+      "stakeholder_slug": "employees",
+      "dimension_code": "hierarchy",
+      "dimension_abbrev": "HIER",
+      "title": "REQ-EMP-02: Independent Employee Escalation Channels",
+      "description": "Clear escalation channels route ethics, workplace-safety, and compliance complaints to independent oversight.",
+      "weight": 1.0,
+      "criticality": "Standard",
+      "query_terms": "ethics hotline escalation Audit Committee Chief Ethics Officer workplace complaints independent oversight"
+    },
+    {
+      "req_id": "REQ-EMP-03",
+      "stakeholder_slug": "employees",
+      "dimension_code": "specialization",
+      "dimension_abbrev": "SPEC",
+      "title": "REQ-EMP-03: Dedicated People & Workplace Governance",
+      "description": "Dedicated human-capital, workplace-safety, and talent-development functions oversee workforce governance.",
+      "weight": 1.0,
+      "criticality": "Standard",
+      "query_terms": "human capital management workplace safety Compensation Nominating Committee workforce restructuring"
+    }
+  ],
+  "dimension_action_options": {
+    "governance": {
+      "option_a": "Mechanistic Control (Board Compliance Lock): Mandate dual solid-line reporting from Chief Privacy & Safety officers directly to an independent Board Risk & Audit Committee with quarterly unedited briefings.",
+      "option_b": "Balanced Strategic Oversight (Constrained Prospector): Retain executive product autonomy while establishing an external advisory review board that audits systemic governance risks annually."
+    },
+    "centralization": {
+      "option_a": "Rebalance Authority (Decentralize Regulatory Power): Institute a Lead Independent Director veto on related-party/safety overrides and devolve EU/US statutory hold authority to regional compliance heads.",
+      "option_b": "Federated Governance Guardrails: Maintain founder-led strategic speed while subjecting dual-class governance matters to binding annual advisory shareholder votes."
+    },
+    "formalization": {
+      "option_a": "Third-Party Audited SOPs (Mechanistic Standard): Convert self-reported safety, privacy, and brand-adjacency commitments into externally audited SOC-2 / EU DSA SOPs.",
+      "option_b": "Structured Living Policy Registry: Publish versioned public policy change-logs with mandatory pre-announcement grace periods and creator/advertiser impact summaries."
+    },
+    "specialization": {
+      "option_a": "Ring-Fenced Safety & Compliance Units: Structurally ring-fence Youth Safety, Privacy Architecture, and AI Red-Teaming headcount and budgets under Audit Committee protection.",
+      "option_b": "Embedded Matrix Guilds: Embed specialized privacy and safety engineers directly inside product squads with shared OKRs and dotted-line functional accountability."
+    },
+    "delegation": {
+      "option_a": "Binding Stop-Launch Gate: Delegate formal, irrevocable stop-launch authority to Privacy and Trust & Safety leads whenever statutory or teen-harm thresholds are breached.",
+      "option_b": "Time-Boxed Escalation Tribunal: Require contested product launches to undergo a 48-hour executive–safety co-review logged to the Audit Committee."
+    },
+    "coordination": {
+      "option_a": "Mandatory Cross-Functional Stage-Gate: Enforce hard technical sign-off from Legal, Trust & Safety, and Privacy Engineering before ranking or ad-targeting model pushes.",
+      "option_b": "Automated Privacy & Brand-Safety Linter: Pair lightweight cross-functional syncs with automated CI/CD policy telemetry that alerts compliance leads on anomalies."
+    },
+    "hierarchy": {
+      "option_a": "Explicit Functional RACI & Dual Escalation: Publish clear RACI lines separating product engineering VPs from compliance officers, with direct hotline escalation to Audit Committee.",
+      "option_b": "Flattened Pod Ownership with Ombuds: Preserve flat engineering spans while empowering an independent Ombuds office to resolve upward safety/ethics escalations."
+    }
+  },
+  "human_gates": [
+    {
+      "gate_id": "H1",
+      "title": "H1: Theory & Catalog Sign-Off",
+      "layer": "Layer 0 (Theory Configuration)",
+      "description": "Team/faculty approve the 20-item Master Catalog and (C, P, U) stakeholder rubric tuples."
+    },
+    {
+      "gate_id": "H2",
+      "title": "H2: Source Corpus & Filing Completeness",
+      "layer": "Layer A (Evidence Layer)",
+      "description": "Analyst verifies target company, fiscal year, and completeness of 10-K, DEF 14A, and policy filings."
+    },
+    {
+      "gate_id": "H3",
+      "title": "H3: AI Classification & Disagreement Review",
+      "layer": "Layer B (Qualitative AI Layer)",
+      "description": "Human reviewer inspects verbatim quotes, two-model disagreements, and approves final classifications."
+    },
+    {
+      "gate_id": "H4",
+      "title": "H4: Tensions & Strategy-Structure Diagnosis",
+      "layer": "Layer C (Deterministic Layer)",
+      "description": "Reviewer validates prospector-vs-mechanistic stakeholder conflicts and structural root causes."
+    },
+    {
+      "gate_id": "H5",
+      "title": "H5: Action Options & Manual Override Sign-Off",
+      "layer": "Layer C (Final Sign-Off)",
+      "description": "Reviewer selects course-grounded reform options, verifies audit trail, and finalizes report."
+    }
+  ]
+}
