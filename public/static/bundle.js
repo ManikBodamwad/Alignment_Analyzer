@@ -273,6 +273,7 @@
       });
     }
   }
+  var SVG_NS = "http://www.w3.org/2000/svg";
   var SVG_TAGS = /* @__PURE__ */ new Set([
     "svg",
     "path",
@@ -288,60 +289,180 @@
     "linearGradient",
     "stop"
   ]);
-  function createDomNode(node, isSvg = false) {
-    if (node === null || node === void 0 || typeof node === "boolean") {
-      return document.createTextNode("");
-    }
-    if (typeof node === "string" || typeof node === "number") {
-      return document.createTextNode(String(node));
-    }
-    if (Array.isArray(node)) {
-      const frag = document.createDocumentFragment();
-      for (const c of node) {
-        frag.appendChild(createDomNode(c, isSvg));
+  function resolveVNodeChildren(items, out, isSvg) {
+    for (const item of items) {
+      if (Array.isArray(item)) {
+        resolveVNodeChildren(item, out, isSvg);
+        continue;
       }
-      return frag;
+      if (item === null || item === void 0 || typeof item === "boolean") {
+        out.push({ kind: "text", text: "" });
+        continue;
+      }
+      if (typeof item === "string" || typeof item === "number") {
+        out.push({ kind: "text", text: String(item) });
+        continue;
+      }
+      if (typeof item.tag === "function") {
+        const rendered = item.tag({ ...item.props, children: item.children });
+        resolveVNodeChildren(
+          Array.isArray(rendered) ? rendered : [rendered],
+          out,
+          isSvg
+        );
+        continue;
+      }
+      const nextIsSvg = isSvg || SVG_TAGS.has(item.tag);
+      const resolvedChildren = [];
+      resolveVNodeChildren(item.children || [], resolvedChildren, nextIsSvg);
+      out.push({
+        kind: "el",
+        tag: item.tag,
+        props: item.props || {},
+        children: resolvedChildren,
+        isSvg: nextIsSvg
+      });
     }
-    if (typeof node.tag === "function") {
-      const res = node.tag({ ...node.props, children: node.children });
-      return createDomNode(res, isSvg);
+  }
+  function mapAttrName(k) {
+    if (k === "className") return "class";
+    if (k === "colSpan") return "colspan";
+    if (k === "rowSpan") return "rowspan";
+    if (k === "htmlFor") return "for";
+    return k;
+  }
+  function applyProps(el, prevProps, nextProps, isSvg) {
+    const anyEl = el;
+    const listeners = anyEl.__rl_listeners || (anyEl.__rl_listeners = {});
+    for (const [k, oldV] of Object.entries(prevProps)) {
+      if (k === "children" || k === "key") continue;
+      const newV = nextProps[k];
+      const isGone = newV === void 0 || newV === null || newV === false;
+      if (!isGone) continue;
+      if (k.startsWith("on")) {
+        const eventName = k.slice(2).toLowerCase();
+        if (listeners[eventName]) {
+          el.removeEventListener(eventName, listeners[eventName]);
+          delete listeners[eventName];
+        }
+      } else if (k === "style") {
+        if (!isSvg) el.style.cssText = "";
+      } else if (k === "checked" || k === "disabled" || k === "selected") {
+        anyEl[k] = false;
+        el.removeAttribute(k);
+      } else if (k === "value") {
+        anyEl.value = "";
+      } else if (oldV !== void 0 && oldV !== null && oldV !== false) {
+        el.removeAttribute(mapAttrName(k));
+      }
     }
-    const nextIsSvg = isSvg || SVG_TAGS.has(node.tag);
-    const el = nextIsSvg ? document.createElementNS("http://www.w3.org/2000/svg", node.tag) : document.createElement(node.tag);
-    for (const child of node.children) {
-      el.appendChild(createDomNode(child, nextIsSvg));
-    }
-    for (const [k, v] of Object.entries(node.props || {})) {
+    for (const [k, v] of Object.entries(nextProps)) {
       if (k === "children" || k === "key" || v === void 0 || v === null || v === false) {
         continue;
       }
+      const prevV = prevProps[k];
       if (k === "className") {
-        if (nextIsSvg) {
-          el.setAttribute("class", String(v));
-        } else {
-          el.className = String(v);
+        const s = String(v);
+        if (prevV !== s) {
+          if (isSvg) {
+            el.setAttribute("class", s);
+          } else {
+            el.className = s;
+          }
         }
       } else if (k === "style" && typeof v === "object") {
-        Object.assign(el.style, v);
+        if (!isSvg && prevV !== v) {
+          const htmlStyle = el.style;
+          if (prevV && typeof prevV === "object") {
+            for (const oldStyleKey of Object.keys(prevV)) {
+              if (!(oldStyleKey in v)) {
+                htmlStyle[oldStyleKey] = "";
+              }
+            }
+          }
+          Object.assign(htmlStyle, v);
+        }
       } else if (k.startsWith("on") && typeof v === "function") {
         const eventName = k.slice(2).toLowerCase();
-        el.addEventListener(eventName, v);
-      } else if (k === "checked" || k === "value" || k === "disabled" || k === "selected") {
-        el[k] = v;
-        if (v === true && k !== "value") {
+        const existing = listeners[eventName];
+        if (existing !== v) {
+          if (existing) {
+            el.removeEventListener(eventName, existing);
+          }
+          el.addEventListener(eventName, v);
+          listeners[eventName] = v;
+        }
+      } else if (k === "checked" || k === "disabled" || k === "selected") {
+        const boolVal = Boolean(v);
+        if (anyEl[k] !== boolVal) {
+          anyEl[k] = boolVal;
+        }
+        if (boolVal && prevV !== true) {
           el.setAttribute(k, "");
         }
-      } else if (k === "colSpan") {
-        el.setAttribute("colspan", String(v));
-      } else if (k === "rowSpan") {
-        el.setAttribute("rowspan", String(v));
-      } else if (k === "htmlFor") {
-        el.setAttribute("for", String(v));
+      } else if (k === "value") {
+        const strVal = String(v);
+        if (anyEl.value !== strVal) {
+          anyEl.value = strVal;
+        }
       } else {
-        el.setAttribute(k, String(v));
+        const attr = mapAttrName(k);
+        const strVal = v === true ? "" : String(v);
+        if (prevV !== v) {
+          el.setAttribute(attr, strVal);
+        }
       }
     }
+    anyEl.__rl_props = nextProps;
+  }
+  function createDomFromResolved(node) {
+    if (node.kind === "text") {
+      return document.createTextNode(node.text);
+    }
+    const el = node.isSvg ? document.createElementNS(SVG_NS, node.tag) : document.createElement(node.tag);
+    for (const child of node.children) {
+      el.appendChild(createDomFromResolved(child));
+    }
+    applyProps(el, {}, node.props, node.isSvg);
     return el;
+  }
+  function reconcileChildren(parent, nextChildren) {
+    const existing = parent.childNodes;
+    const maxLen = Math.max(existing.length, nextChildren.length);
+    for (let i = 0; i < nextChildren.length; i++) {
+      const nextChild = nextChildren[i];
+      const domChild = i < existing.length ? existing[i] : null;
+      if (!domChild) {
+        parent.appendChild(createDomFromResolved(nextChild));
+        continue;
+      }
+      if (nextChild.kind === "text") {
+        if (domChild.nodeType === Node.TEXT_NODE) {
+          if (domChild.nodeValue !== nextChild.text) {
+            domChild.nodeValue = nextChild.text;
+          }
+        } else {
+          parent.replaceChild(createDomFromResolved(nextChild), domChild);
+        }
+        continue;
+      }
+      if (domChild.nodeType === Node.ELEMENT_NODE) {
+        const el = domChild;
+        const sameNs = el.namespaceURI === SVG_NS === nextChild.isSvg;
+        if (sameNs && el.tagName.toLowerCase() === nextChild.tag.toLowerCase()) {
+          reconcileChildren(el, nextChild.children);
+          const prevProps = el.__rl_props || {};
+          applyProps(el, prevProps, nextChild.props, nextChild.isSvg);
+          continue;
+        }
+      }
+      parent.replaceChild(createDomFromResolved(nextChild), domChild);
+    }
+    while (parent.childNodes.length > nextChildren.length && maxLen > nextChildren.length) {
+      const last = parent.lastChild;
+      if (!last) break;
+      parent.removeChild(last);
+    }
   }
   function scheduleRender() {
     if (renderScheduled) return;
@@ -353,15 +474,15 @@
   }
   function performRender() {
     if (!rootComponent || !rootContainer) return;
-    const activeEl = document.activeElement;
+    const prevActiveEl = document.activeElement;
     let focusInfo = null;
-    if (activeEl && rootContainer.contains(activeEl) && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA")) {
+    if (prevActiveEl && rootContainer.contains(prevActiveEl) && (prevActiveEl.tagName === "INPUT" || prevActiveEl.tagName === "TEXTAREA")) {
       focusInfo = {
-        tag: activeEl.tagName,
-        placeholder: activeEl.getAttribute("placeholder") || "",
-        type: activeEl.getAttribute("type") || "",
-        selStart: activeEl.selectionStart,
-        selEnd: activeEl.selectionEnd
+        tag: prevActiveEl.tagName,
+        placeholder: prevActiveEl.getAttribute("placeholder") || "",
+        type: prevActiveEl.getAttribute("type") || "",
+        selStart: prevActiveEl.selectionStart,
+        selEnd: prevActiveEl.selectionEnd
       };
     }
     stateCursor = 0;
@@ -369,8 +490,9 @@
     pendingEffects = [];
     try {
       const vnode = rootComponent();
-      rootContainer.innerHTML = "";
-      rootContainer.appendChild(createDomNode(vnode));
+      const nextNodes = [];
+      resolveVNodeChildren([vnode], nextNodes, false);
+      reconcileChildren(rootContainer, nextNodes);
     } catch (renderErr) {
       console.error("UI Render Error:", renderErr);
       rootContainer.innerHTML = `
@@ -389,7 +511,7 @@
     `;
       return;
     }
-    if (focusInfo) {
+    if (focusInfo && (!document.activeElement || !rootContainer.contains(document.activeElement) || document.activeElement !== prevActiveEl)) {
       const candidates = rootContainer.querySelectorAll(focusInfo.tag);
       for (let i = 0; i < candidates.length; i++) {
         const c = candidates[i];
