@@ -1682,8 +1682,14 @@ def _generate_stakeholder_conflicts(
         rec_mech,
         severity,
     ) in conflict_specs:
-        sh_a = sh_by_slug.get(slug_a)
-        sh_b = sh_by_slug.get(slug_b)
+        slug_alias = {
+            "executive_leadership": "senior_mgmt_board",
+            "board_of_directors": "senior_mgmt_board",
+            "society": "communities",
+            "business_partners": "suppliers_partners",
+        }
+        sh_a = sh_by_slug.get(slug_a) or sh_by_slug.get(slug_alias.get(slug_a, ""))
+        sh_b = sh_by_slug.get(slug_b) or sh_by_slug.get(slug_alias.get(slug_b, ""))
         if not sh_a or not sh_b:
             continue
         linked_evs = [

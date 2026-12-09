@@ -23,8 +23,10 @@ from backend.models import (
     Document,
     DocumentChunk,
     EvidenceRecord,
+    Recommendation,
     ScoringConfiguration,
     Stakeholder,
+    StakeholderConflict,
     StakeholderExpectation,
 )
 from backend.security import log_audit_event
@@ -167,6 +169,43 @@ def seed_v23_catalog_for_period(db: Session, period: AssessmentPeriod) -> Dict[s
             "course_criterion": sh_def["course_criterion"],
             "theoretical_rationale": sh_def["theoretical_rationale"],
         }
+
+    # Remap & prune legacy pre-v2.3.0 duplicate stakeholder rows (executive_leadership, board_of_directors, etc.)
+    legacy_slug_map = {
+        "executive_leadership": "senior_mgmt_board",
+        "board_of_directors": "senior_mgmt_board",
+        "business_partners": "suppliers_partners",
+        "society": "communities",
+    }
+    for old_sh in existing_shs:
+        target_slug = legacy_slug_map.get(old_sh.slug)
+        if not target_slug or target_slug not in canonical_sh_by_slug:
+            continue
+        target_sh = canonical_sh_by_slug[target_slug]
+        if old_sh.id == target_sh.id:
+            continue
+        db.query(StakeholderConflict).filter(
+            StakeholderConflict.assessment_period_id == period.id,
+            StakeholderConflict.stakeholder_a_id == old_sh.id,
+        ).update(
+            {"stakeholder_a_id": target_sh.id, "stakeholder_a_name": target_sh.name},
+            synchronize_session=False,
+        )
+        db.query(StakeholderConflict).filter(
+            StakeholderConflict.assessment_period_id == period.id,
+            StakeholderConflict.stakeholder_b_id == old_sh.id,
+        ).update(
+            {"stakeholder_b_id": target_sh.id, "stakeholder_b_name": target_sh.name},
+            synchronize_session=False,
+        )
+        for model_cls in (EvidenceRecord, AlignmentAssessment, StakeholderExpectation, Recommendation):
+            db.query(model_cls).filter(
+                model_cls.assessment_period_id == period.id,
+                model_cls.stakeholder_id == old_sh.id,
+            ).update({"stakeholder_id": target_sh.id}, synchronize_session=False)
+        rubric_meta.pop(str(old_sh.id), None)
+        db.delete(old_sh)
+    db.flush()
 
     # Seed the exact 20 canonical REQ-* items
     existing_exps = (
