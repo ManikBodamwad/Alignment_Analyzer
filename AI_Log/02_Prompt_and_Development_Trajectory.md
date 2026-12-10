@@ -102,3 +102,63 @@ This log documents the step-by-step prompts, engineering milestones, and archite
 
 
 
+
+---
+
+## Entry 7: Production Vercel Cold-Start & Zero-Readings Debugging
+- **Timestamp:** `2026-11-12` — `2026-11-13`
+- **Prompt Summary:** *"im getting blan screen, website is deployed... i guess we broke manythings in backend, most of the things are showing 0 readings in all the app"* (with live UI screenshots attached).
+- **Root-Cause Diagnosis & Iterative Fixes:**
+  1. Verified Vercel CDN static rewrite routing (`__path` forwarding in `vercel.json` + ASGI middleware path recovery in `backend/main.py`) so `/bundle.js` and `/static/bundle.js` served cleanly without 404 HTML fallbacks.
+  2. Packaged the complete analyzed SQLite snapshot into `backend/preseeded_database.db.gz` and restored it automatically during serverless `/tmp` cold-start so all metrics, citations, and 7-dimension tables populated on first load (`8b7bd42`).
+
+---
+
+## Entry 8: Apple Light Design System Overhaul & Strict Zero-Emoji Rule
+- **Timestamp:** `2026-11-13`
+- **Prompt Summary:** *"i dont like the website desgin and overall feel, it feels very basic no mesh background animations at all no other animations as well, colours are off as well. i have copied apple's website design inspiration and colour combination can take inspiration from that and add animations and change the layout, strictly no emojis pls"* (+ Apple `styleguide` JSON palette tokens supplied by user).
+- **Engineering & UI Actions Taken:**
+  1. Migrated the entire frontend from the dark slate theme to an Apple Light theme (`#ffffff` / `#f5f5f7` surfaces, `#1d1d1f` typography, `#0071e3` accents, `SF Pro Text` / `SF Pro Display`, pill buttons).
+  2. Replaced all Unicode emojis with bespoke monochrome/tinted SVG components in `frontend/src/components/icons.tsx` (`7f3a25e`).
+
+---
+
+## Entry 9: Contrast, Alignment, Custom Vector Logo, Motion & Recommendations Polish
+- **Timestamp:** `2026-11-13`
+- **Prompt Summary:** *"Nice job but there is alot of misalignment in boxes and texts... you have given white text colour on white background so nothing is visible, still no animations i asked for, i cant see the recommendations as there are none on the tab, the conflix matrix representation diagram looks very ugly, we dont have a logo yet can you make one"*
+- **Engineering Deliverables:**
+  1. Fixed white-on-white contrast defects across cards/buttons, centered misaligned badges, added GPU-composited staggered card reveal & ambient mesh motion (`design-system.css`), created a custom SVG `BrandLogo` mark, rebuilt the conflict visualization into an interactive **Bipartite Stakeholder Tension & Mediation Architecture**, and surfaced `RecommendationsView` (`475a599`).
+
+---
+
+## Entry 10: Faculty-Aligned Theory Weighting Engine & Class Demo Studio
+- **Timestamp:** `2026-11-13` — `2026-12-07`
+- **Prompt Summary:** *"we need to run a demo while presenting this solution in the class and currently we dont have anything that we demonstrate the flow or the accuracy. our professor wants a scoring logic - the initial (default) weights assigned to different parameters for stakeholders after all the docs are analysed - grounded in theory - with the felixibility to manually change them later"*
+- **Engineering Deliverables:**
+  1. Built `backend/services/salience_weighting.py` and `backend/services/accuracy_evaluator.py`, adding 10-case gold-standard benchmark verification, active-period quotation grounding & math drift checks, and theory-default stakeholder weights with interactive sliders and reset (`dee6495`).
+
+---
+
+## Entry 11: v2.3.0 Blueprint Refactoring, Genuine Snap Inc. Ingestion & Live Groq Verification
+- **Timestamp:** `2026-12-07`
+- **User Prompts Sequence:**
+  1. *"we have complicted the development, i want you to streamline the process, analyze this new plan and let me know, we might have to change the whole architecture, first give me your assesment dont do any changes for now"* (+ uploaded Prof. Kaushiva v2.3.0 Comprehensive Project Plan PDF).
+  2. *"we have data for Meta right and its indexed as well. can you make folder for Snap, i will upload all the documents in that folder related to snap, and we will have some indication where we can mention all the pinterest data is mock data, what do you think"*
+  3. *"dropped all the documents in the snap_filing data, lets go ahead, let me know if you dont find AI key (groq), all the live AI features and reasoning capabilities should go through that, as this is free api key let me know if its not performing as we desired"*
+- **Architectural & Empirical Deliverables (`283ceb6`):**
+  1. Streamlined the web UI from 12 cluttered navigation items down to **6 focused v2.3.0 tabs**: `01 Executive Overview (H1–H5)`, `02 Theory & Rubric (Layer 0)`, `03 Filings & RAG (Layer A)`, `04 Alignment & Confidence (H3)`, `05 Tensions & Actions (H4–H5)`, and `06 Validation & Reports (V1–V6)`.
+  2. Implemented Layer 0 in `config/requirement_catalog_v2_3.json` & `backend/services/theory_engine.py`: **20 canonical `REQ-*` items**, `(C, P, U)` ordinal rubric weights $W(s) = (C+P+U)/9$, **Confidence Matrix** (`High/Medium/Low`), **Two-Option Course Reforms** (`Option A` vs. `Option B`), **H1–H5 gates**, **V6 Threshold (`1 -> 2`) sensitivity**, and interactive **V2 Cohen's kappa**.
+  3. Built `scripts/ingest_real_snap_filings.py`: indexed **10 genuine Snap FY2025 PDFs (`407` chunks)** into Period #16 while rejecting 2 misplaced Meta PDFs in `data/snap_filings/`, ran live Groq **`openai/gpt-oss-120b` + `openai/gpt-oss-20b`** pipelines across both **Meta Period #15 (`77.5%`, `100%` coverage)** and **Snap Period #16 (`76.0%`, `100%` coverage)**, and added prominent `Mock / Sample Data` badges on **Pinterest**.
+
+---
+
+## Entry 12: Pre-Submission QA, Legacy Weight Cleanup & Zero-Lag DOM Patching
+- **Timestamp:** `2026-12-08` — `2026-12-09`
+- **User Prompts Sequence:**
+  - *"we are going to submit this report to our prof for this project, see if it has any mistakes... can you change the contradictions... and give me new document"*
+  - *"In the website, there are weights that are exceeding value 1... fix those duplicate weights"*
+  - *"when im typing a query in 2nd tab the whole screen is lagging when i type something like its refreshing unnecessarily"*
+- **Engineering Actions Taken:**
+  1. Audited the submission `.docx` page-by-page, fixed prototype contradictions and Table 11 figures (`Stakeholder_Structure_Alignment_Analyzer_Final_Report_v2_3_0.docx`), and generated team presentation scripts (`Group3_Complete_Website_Demo_Script.pdf`).
+  2. Detected and pruned 4 leftover legacy stakeholder rows (`1.1x`/`1.2x`) in Meta Period #15 & Snap Period #16 and normalized Pinterest Mock weights to `(C, P, U)` (`1e56bba`), confirming `max_W <= 1.00` across all companies and `20/20` passing tests.
+  3. Replaced full-container `innerHTML = ""` teardown in `frontend/src/lib/react-lite.ts` with in-place Virtual DOM reconciliation (`reconcileChildren`, `applyProps`), eliminating keystroke lag and animation replay flashes across all inputs (`fdd485b`).

@@ -42,6 +42,26 @@ Every prompt in the registry inherits the following 10 non-negotiable rules (`SH
 
 ---
 
+## 4.2B v2.3.0 Theory-Locked Pipeline Prompts (Verbatim Live Prompts)
+
+In v2.3.0 (`backend/services/analysis_engine.py` — `run_v23_catalog_diagnostic_analysis`), the qualitative coding stage was tightened around the locked 20-item `REQ-*` catalog and split into two independent Groq calls per batch:
+
+### 1. Primary Qualitative Coder Prompt (`v23_catalog_eval_batch` — `openai/gpt-oss-120b`, batches of 5 `REQ-*` items, top 2 RAG chunks &le; 360 chars each)
+```text
+You are a qualitative organizational alignment coder for Prof. Kaushiva's OBHR framework (Daft, 2021). For EACH requirement item in the JSON input, inspect ONLY the provided document chunks and output strict JSON:
+{"evaluations": [{"expectation_id": int, "applicability": "APPLICABLE"|"N/A", "chunk_id": int, "verbatim_quote": string (exact substring copied verbatim from that chunk's text, 40-260 chars, or empty if none), "evidence_classification": "FACT"|"COMPANY_CLAIM"|"THIRD_PARTY_CLAIM"|"INFERENCE", "proposed_classification": "Strong Alignment"|"Partial Alignment"|"Potential Misalignment"|"Insufficient Evidence"|"Not Applicable", "extracted_statement": string, "rationale": string}]}
+RULES: Never invent quotes or numbers. Copy verbatim_quote character-for-character from chunk text. If chunks only have aspirational statements ('we strive', 'we believe'), classify as COMPANY_CLAIM and Partial Alignment. If chunks show governance/safety gaps, dual-class entrenchment, or regulatory fines, classify as Potential Misalignment or Partial Alignment.
+```
+
+### 2. Secondary Independent Verification Prompt (`v23_two_model_verification` — `openai/gpt-oss-20b`, cross-checking batches of 6 verified quotes)
+```text
+You are an independent secondary organizational auditor performing two-model verification. Given requirement IDs and verbatim filing quotes, classify each purely into: 'Strong Alignment', 'Partial Alignment', or 'Potential Misalignment'. Output strict JSON: {"reviews": [{"expectation_id": int, "classification": str, "reason": str}]}
+```
+
+Whenever `openai/gpt-oss-20b` produces a different classification than `openai/gpt-oss-120b`, Python flags the `REQ-*` cell with an amber **`Model Split`** badge for mandatory human adjudication at **Gate `H3`**.
+
+---
+
 ## 4.3 Untrusted Document Prompt-Injection Sanitizer (`backend/security.py`)
 
 Before any uploaded document (`PDF`, `DOCX`, `TXT`, `CSV`, `XLSX`, `PPTX`) is chunked or passed to the AI engine, [`sanitize_untrusted_document_text`](../backend/security.py) scans every line against adversarial prompt-injection patterns:
@@ -101,11 +121,12 @@ flowchart TD
 
 ---
 
-## 4.6 Groq LLM Runtime Provider, Caching & Retry Backoff (`backend/services/llm_provider.py`)
+## 4.6 Groq LLM Runtime Provider, Caching, Retry Backoff & Audit Log (`backend/services/llm_provider.py`)
 
-- **LLM Engine:** Groq Cloud running `llama-3.3-70b-versatile` with low temperature ($0.1$) and JSON response mode.
-- **Stage Caching:** Every stage prompt and input chunk payload is hashed (SHA-256). Responses are cached to disk under `storage/cache/<stage>_<hash>.json`. Identical subsequent analyses bypass LLM execution, conserving rate limits and providing instantaneous responses.
-- **Exponential Backoff:** Catches HTTP 429 (`RateLimitError`) and server errors, reading `Retry-After` headers and applying exponential backoff with jitter up to 3 retries.
-- **Graceful Fallback:** If the Groq API key is absent or exhausted, the engine falls back gracefully to evidence-backed deterministic heuristics, ensuring the application remains 100% operational under all evaluation environments.
+- **LLM Engines:** Groq Cloud running **`openai/gpt-oss-120b`** (primary qualitative coder) and **`openai/gpt-oss-20b`** (independent secondary verification coder) with **`temperature = 0.0`** and strict JSON object response mode. *(Note: During live Groq API verification, `llama-3.3-70b-versatile` returned `HTTP 404 model_not_found` on this key; active models were discovered dynamically via `/openai/v1/models`.)*
+- **Stage Caching:** Every stage prompt and input chunk payload is hashed (SHA-256). Responses are cached to disk under `storage/cache/<stage>_<hash>.json`. Identical subsequent analyses bypass LLM execution, conserving free-tier token quotas (`8,000` TPM on `openai/gpt-oss-120b`) and delivering deterministic replay.
+- **Adaptive Backoff Retry:** Catches HTTP 429 (`RateLimitError`) and server errors, parsing Groq's `"try again in X.Xs"` header/body duration and backing off cleanly up to `35.0s` across 3 retries.
+- **Auditable AI Use Log:** Every runtime Groq call records `{timestamp, prompt_key, model, status, latency_ms, cache_hit, error_detail}` in `storage/cache/ai_use_log.json`, exposed via `GET /api/analysis/ai-use-log` and **Tab 06 (`AI Use Log & Groq`)**.
+- **Graceful Deterministic Fallback:** If the Groq API key is absent, rate-limited, or returns schema validation errors, the engine falls back cleanly to evidence-backed deterministic rules + substring verification, keeping the pipeline 100% operational.
 
 

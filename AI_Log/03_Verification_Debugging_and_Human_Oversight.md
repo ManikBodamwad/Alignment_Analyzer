@@ -116,3 +116,43 @@ The helper function was cleanly defined above `run_full_diagnostic_analysis` wit
 - Re-running `pytest` confirmed that all **15/15 automated tests passed**.
 
 
+
+---
+
+## Case Study 7: Groq Free-Tier Model Availability & Rate-Limit Resilience
+- **Symptom & Discovery:** Live API verification against the user's configured free-tier `GROQ_API_KEY` showed `llama-3.3-70b-versatile` returning HTTP `404 model_not_found`. Querying Groq `/openai/v1/models` revealed `openai/gpt-oss-120b` and `openai/gpt-oss-20b` were active, with an `8,000` Tokens-Per-Minute (TPM) ceiling on `openai/gpt-oss-120b`.
+- **Failure Modes Observed:** Sending all 20 requirements in one prompt hit HTTP `429` rate limits (`try again in ~16–29s`) and one Meta batch hit `HTTP 400 json_validate_failed` / `LLMConflictList` outer-key drift (`stakeholder_conflicts` Stage on Meta/Snap).
+- **Engineered Corrections (`llm_provider.py` & `analysis_engine.py`):**
+  1. Switched primary coder to `openai/gpt-oss-120b` (`SECONDARY_GROQ_MODEL = "openai/gpt-oss-20b"`), compacted v2.3.0 batches to `5` requirements per request with top `2` chunks clipped to `360` chars each, and parsed Groq's `"try again in X.Xs"` duration for adaptive backoff up to `35.0s`.
+  2. Kept deterministic rule-based fallbacks + SHA-256 response caching (`storage/cache/`) and logged every live call status (`success`, `cache_hit`, `fallback_error`) and latency into `storage/cache/ai_use_log.json`. Reported these free-tier limits transparently to the user.
+
+---
+
+## Case Study 8: Filtering Misplaced Competitor PDFs During Snap Ingestion
+- **Symptom:** While inspecting the user-uploaded `data/snap_filings/` directory before ingesting Snap Period #16, filename & content audit uncovered 2 Meta PDFs (`Measures We_ve Put in Place to Fight Child Exploitation copy.pdf` and `Regulatory and Other Transparency Reports.pdf`) mixed alongside the 10 genuine Snap PDFs.
+- **Correction:** Explicitly excluded both Meta files in `scripts/ingest_real_snap_filings.py` so only the **10 verified Snap Inc. documents (`407` chunks)** entered Snap Period #16, preventing cross-company contamination in RAG retrieval.
+
+---
+
+## Case Study 9: Pruning 160 Orphaned Stakeholder Rows & 19 Legacy Meta Expectations
+- **Detection:** Running `test_scenario_3` after adding the v2.3.0 catalog surfaced `0` expectations on newly created test periods, and Meta Period #15 temporarily held `39` expectations (`20` canonical `REQ-*` + `19` older pre-v2.3.0 expectations).
+- **Root Cause:** Older SQLite test periods deleted without cascading had left `160` orphan rows in `stakeholders` matching newly auto-incremented `period.id` values, causing `if not existing_sh:` inside `ensure_baseline_framework` to skip seeding expectations.
+- **Engineered Corrections (`analysis_engine.py` & DB maintenance):**
+  1. Updated `ensure_baseline_framework` to check `existing_exp_count == 0` independently of `existing_sh`.
+  2. Purged all orphan rows across child tables, removed the 19 legacy non-`REQ-*` expectations from Meta Period #15, and filtered `run_v23_catalog_diagnostic_analysis` strictly to canonical `REQ-*` items — leaving exact `20` requirements on both Meta #15 (`77.5%`) and Snap #16 (`76.0%`).
+
+---
+
+## Case Study 10: Human Audit Catching Legacy Duplicate Weights (`1.1x` / `1.2x`) > `1.00`
+- **Detection:** During presentation prep, manual review of the website noticed stakeholder weights above `1.00` even though $W(s) = (C+P+U)/9$ is bounded in `[0.33, 1.00]`.
+- **Root Cause:** Period #15 and Period #16 still retained 4 unused pre-v2.3.0 stakeholder rows (`executive_leadership=1.1`, `board_of_directors=1.2`, `business_partners=0.9`, `society=1.1`) alongside the canonical `senior_mgmt_board`, `suppliers_partners`, and `communities` rows (`W <= 1.00`), and Pinterest Mock Period #4 still carried legacy `1.5/1.3/1.2` weights.
+- **Engineered Correction (`theory_engine.py`, `analysis_engine.py`, `1e56bba`):**
+  1. Added automatic slug-alias mapping in `_generate_stakeholder_conflicts` and automated legacy-row remapping/pruning inside `seed_v23_catalog_for_period`.
+  2. Normalized Period #15 (`9` stakeholders), Period #16 (`9` stakeholders), and Pinterest Mock Period #4 (`10` stakeholders) so every stakeholder weight across the platform sits strictly within `[0.44, 1.00]`, preserving `77.5%` (Meta) and `76.0%` (Snap) with `20/20` tests passing.
+
+---
+
+## Case Study 11: Eliminating Keystroke Typing Lag via In-Place DOM Reconciliation
+- **Detection:** Manual testing of Tab `02` / Tab `03` input fields showed noticeable typing lag and screen flashing on every character typed.
+- **Root Cause:** `performRender()` in `frontend/src/lib/react-lite.ts` was resetting `rootContainer.innerHTML = ""` and recreating the entire DOM tree on every state change, re-triggering CSS `animate-fade-in` / `stagger-*` animations on every keystroke.
+- **Engineered Correction (`fdd485b`):** Replaced `innerHTML = ""` teardown with `resolveVNodeChildren`, `reconcileChildren`, and diffed `applyProps` in `react-lite.ts`, keeping DOM nodes, scroll position, and input focus mounted smoothly in place across keystrokes (`0` TS errors, `243.5kb` compiled bundle).
